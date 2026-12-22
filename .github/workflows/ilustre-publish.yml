@@ -1,0 +1,80 @@
+name: Publish Ilustre Files
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Ilustre Files Windows build run ID
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: ilustre-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify the build run and download its packages
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .conclusion == "success" and
+            .path == ".github/workflows/ilustre-windows.yml" and
+            .head_repository.full_name == $repo
+          ' <<< "$run" >/dev/null
+          sha="$(jq -r .head_sha <<< "$run")"
+          git merge-base --is-ancestor "$sha" HEAD
+          gh run download "$RUN_ID" --name Ilustre-Files-Windows-x64 --dir packages
+          full=(packages/ilustrefiles-*-full.nupkg)
+          [[ "${#full[@]}" == 1 && -f "${full[0]}" ]]
+          version="${full[0]#packages/ilustrefiles-}"
+          version="${version%-full.nupkg}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -s packages/ilustrefiles-win-Setup.exe
+          test -s packages/ilustrefiles-win-Portable.zip
+          test -s packages/releases.win.json
+          (cd packages && sha256sum ilustrefiles-win-Setup.exe ilustrefiles-win-Portable.zip > SHA256SUMS.txt)
+          printf 'sha=%s\nversion=%s\n' "$sha" "$version" >> "$GITHUB_OUTPUT"
+      - name: Create and verify the release
+        shell: bash
+        env:
+          BUILD_SHA: ${{ steps.build.outputs.sha }}
+          RELEASE_VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="ilustre-v$RELEASE_VERSION"
+          notes="$(mktemp)"
+          cat > "$notes" <<'EOF'
+          Ilustre Files para Windows x64, com tema da Agência Ilustre e interface em português brasileiro.
+
+          - **Instalador**. Execute `ilustrefiles-win-Setup.exe`.
+          - **Portátil**. Extraia o ZIP e abra `Ilustre Files.exe`. A pasta `data` guarda as configurações da cópia portátil.
+          - **Integridade**. Os hashes SHA-256 dos dois pacotes estão em `SHA256SUMS.txt`.
+
+          Base original rustyfiles, copyright © 2026 Özer Güzel (gelenmedya), licença MIT.
+          EOF
+          printf '\n[Build e testes](https://github.com/%s/actions/runs/%s)\n' "$GITHUB_REPOSITORY" "$RUN_ID" >> "$notes"
+          files=(packages/ilustrefiles-win-Setup.exe packages/ilustrefiles-win-Portable.zip packages/*-full.nupkg packages/releases.win.json packages/SHA256SUMS.txt)
+          [[ ! -f packages/RELEASES ]] || files+=(packages/RELEASES)
+          gh release create "$tag" --target "$BUILD_SHA" --draft --title "Ilustre Files $RELEASE_VERSION" --notes-file "$notes" "${files[@]}"
+          gh release view "$tag" --json assets --jq '.assets[].name' > assets.txt
+          for file in "${files[@]}"; do grep -Fxq "${file##*/}" assets.txt; done
+          gh release edit "$tag" --draft=false --latest
+          gh release view "$tag" --json url,isDraft,assets
