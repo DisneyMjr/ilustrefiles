@@ -21,6 +21,8 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          cache-on-failure: true
       - name: Build Windows executables
         run: cargo build --release --locked -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
       - name: Package with Velopack
@@ -34,8 +36,9 @@ jobs:
           New-Item -ItemType Directory publish/themes | Out-Null
           Copy-Item branding/theme/Ilustre publish/themes/Ilustre -Recurse
           $version = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages.Where({ $_.name -eq 'rf-app' }).version
-          $sign = 'powershell -NoProfile -ExecutionPolicy Bypass -File "{0}/scripts/vpk-sign.ps1" "{0}/target/release/rustyfiles-launcher.exe" {{file}}' -f $pwd.Path
-          & "$env:RUNNER_TEMP/vpk/vpk.exe" pack -u ilustrefiles -v $version -p publish -e rustyfiles.exe --packTitle "Ilustre Files" --packAuthors "Agência Ilustre" -i crates/rf-app/assets/rustyfiles.ico --signParallel 1 --signTemplate $sign
+          $sign = 'powershell -NoProfile -ExecutionPolicy Bypass -File "{0}/scripts/vpk-sign.ps1" "{0}/target/release/rustyfiles-launcher.exe"' -f $pwd.Path
+          $sign += ' {{file}}'
+          & "$env:RUNNER_TEMP/vpk/vpk.exe" pack -u ilustrefiles -v $version -r win-x64 -c win -p publish -e rustyfiles.exe --packTitle "Ilustre Files" --packAuthors "Agência Ilustre" -i crates/rf-app/assets/rustyfiles.ico --signParallel 1 --signTemplate $sign
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Record launcher checksum
         run: (Get-FileHash target/release/rustyfiles-launcher.exe).Hash | Set-Content Releases/launcher-sha256.txt
