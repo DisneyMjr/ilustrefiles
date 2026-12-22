@@ -109,4 +109,4 @@ jobs:
         with:
           toolchain: stable
       - name: Test settings and core file operations
-        run: cargo test --locked -p rf-settings -p rf-core
+        run: cargo test --locked -p rf-settings -p rf-core -p rf-i18n

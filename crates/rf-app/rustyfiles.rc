@@ -6,8 +6,8 @@
 
 // The name Windows shows (Open with, Default apps, Task Manager).
 1 VERSIONINFO
-FILEVERSION 1,3,3,0
-PRODUCTVERSION 1,3,3,0
+FILEVERSION 1,3,4,0
+PRODUCTVERSION 1,3,4,0
 FILEOS 0x40004
 FILETYPE 0x1
 BEGIN
@@ -18,8 +18,8 @@ BEGIN
       VALUE "FileDescription", "Ilustre Files"
       VALUE "CompanyName", "Agencia Ilustre"
       VALUE "ProductName", "Ilustre Files"
-      VALUE "FileVersion", "1.3.3"
-      VALUE "ProductVersion", "1.3.3"
+      VALUE "FileVersion", "1.3.4"
+      VALUE "ProductVersion", "1.3.4"
       VALUE "OriginalFilename", "rustyfiles.exe"
       VALUE "InternalName", "rustyfiles"
     END

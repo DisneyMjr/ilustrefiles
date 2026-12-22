@@ -368,7 +368,7 @@ pub fn english_of(shown: &str) -> Option<&'static str> {
                 None => tr,
                 Some(i) => table(i).and_then(|t| t.get(&key_id(tr)).copied()).unwrap_or(en),
             };
-            m.entry(local).or_insert(en);
+            m.entry(ilustre_label(local)).or_insert(ilustre_label(en));
         }
         Box::leak(Box::new(m))
     });
@@ -389,16 +389,36 @@ fn lookup(key: &str) -> Option<&'static str> {
     }
 }
 
+/// Apply the display name after translation so locale keys and existing settings stay valid.
+fn ilustre_label(text: &'static str) -> &'static str {
+    if !text.as_bytes().windows(10).any(|part| part.eq_ignore_ascii_case(b"rustyfiles")) {
+        return text;
+    }
+    static LABELS: LazyLock<parking_lot::Mutex<HashMap<&'static str, &'static str>>> =
+        LazyLock::new(|| parking_lot::Mutex::new(HashMap::new()));
+    *LABELS.lock().entry(text).or_insert_with(|| {
+        let mut label = String::with_capacity(text.len());
+        let mut after = 0;
+        for (start, _) in text.to_ascii_lowercase().match_indices("rustyfiles") {
+            label.push_str(&text[after..start]);
+            label.push_str("Ilustre Files");
+            after = start + "rustyfiles".len();
+        }
+        label.push_str(&text[after..]);
+        Box::leak(label.into_boxed_str())
+    })
+}
+
 /// Translates a Turkish literal. Missing entries fall back to English, then to the Turkish text.
 pub fn t(tr: &'static str) -> &'static str {
     if is_tr() {
-        return tr;
+        return ilustre_label(tr);
     }
     match lookup(tr) {
-        Some(s) => s,
+        Some(s) => ilustre_label(s),
         None => {
             log::debug!("i18n: missing text for {tr:?}");
-            tr
+            ilustre_label(tr)
         }
     }
 }
@@ -408,10 +428,10 @@ pub fn t(tr: &'static str) -> &'static str {
 /// "Geri al" in Polish).
 pub fn t_tip(tr: &'static str) -> String {
     if is_tr() {
-        return tr.to_string();
+        return ilustre_label(tr).to_string();
     }
     if let Some(s) = lookup(tr) {
-        return s.to_string();
+        return ilustre_label(s).to_string();
     }
     match tr.split_once("  (") {
         Some((words, key)) => format!("{}  ({key}", t(words)),
@@ -422,11 +442,11 @@ pub fn t_tip(tr: &'static str) -> String {
 /// Inline pair for the rare Turkish word that needs two different English translations
 /// (e.g. "Açık" = "Light" theme vs "On" toggle). Other languages key it by the English text.
 pub fn tx(tr: &'static str, en: &'static str) -> &'static str {
-    match active() {
+    ilustre_label(match active() {
         Lang::Tr | Lang::System => tr,
         Lang::En => en,
         Lang::Other(i) => table(i).and_then(|t| t.get(&key_id(&format!("en:{en}"))).copied()).unwrap_or(en),
-    }
+    })
 }
 
 /// Translates a dynamic string that may be a known Turkish text (error messages from the
@@ -443,19 +463,19 @@ pub fn td(s: &str) -> String {
         return s.to_string();
     }
     if let Some(t) = lookup(s) {
-        return t.to_string();
+        return ilustre_label(t).to_string();
     }
     // "<text> (kod 87)": a text with a system code after it. The number makes the whole text one nobody listed, so it was shown in
     // Turkish in every language (issue 23, a user of the English interface, with a picture: "Listeleme hatası (kod 87)").
     if let Some((head, code)) = coded(s) {
-        return format!("{} ({} {code})", lookup(head).unwrap_or(head), lookup("kod").unwrap_or("code"));
+        return format!("{} ({} {code})", lookup(head).map(ilustre_label).unwrap_or(head), lookup("kod").unwrap_or("code"));
     }
     // "<what>: <why>", each part on its own: an FTP error is "InternetConnect: zaman aşımı", whose first part is a name and whose
     // second is listed (issue 376: the reason stayed Turkish in the English interface)
     if s.contains(": ") {
         let parts: Vec<&str> = s.split(": ").collect();
         if parts.iter().any(|p| lookup(p).is_some()) {
-            return parts.iter().map(|p| lookup(p).unwrap_or(p)).collect::<Vec<_>>().join(": ");
+            return parts.iter().map(|p| lookup(p).map(ilustre_label).unwrap_or(p)).collect::<Vec<_>>().join(": ");
         }
     }
     s.to_string()
@@ -770,5 +790,15 @@ mod tests {
             relative_words(rf_core::format::Relative::Minute, 5),
             "{n} dakika önce"
         );
+    }
+}
+
+
+#[cfg(test)]
+mod ilustre_brand_tests {
+    #[test]
+    fn replaces_the_upstream_display_name_without_changing_the_lookup_key() {
+        assert_eq!(super::ilustre_label("Abrir pastas no rustyfiles?"), "Abrir pastas no Ilustre Files?");
+        assert_eq!(super::ilustre_label("RustyFiles, rustyfiles e RUSTYFILES"), "Ilustre Files, Ilustre Files e Ilustre Files");
     }
 }
