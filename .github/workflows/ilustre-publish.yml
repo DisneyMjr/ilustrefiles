@@ -121,7 +121,11 @@ jobs:
             $locations = @((Join-Path $env:APPDATA 'ilustrefiles'), $root, (Join-Path $env:LOCALAPPDATA 'ilustrefiles'))
             foreach ($location in $locations) {
               Get-ChildItem -LiteralPath $location -Filter '*.log' -File -ErrorAction SilentlyContinue |
-                ForEach-Object { Write-Host $_.FullName; Get-Content -LiteralPath $_.FullName -Tail 45 | Out-Host }
+                ForEach-Object {
+                  Write-Host $_.FullName
+                  if ($_.Name -eq 'crash.log') { Get-Content -LiteralPath $_.FullName -Encoding UTF8 | Out-Host }
+                  else { Get-Content -LiteralPath $_.FullName -Encoding UTF8 -Tail 60 | Out-Host }
+                }
             }
           } finally {
             Stop-Transcript
