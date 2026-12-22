@@ -64,6 +64,7 @@ pub fn list() -> Vec<String> {
         // (a store install unpacks into `.<id>.<pid>.install` first: one left by a crash is not a theme)
         .filter(|n| !n.starts_with('.'))
         .collect();
+    if !v.iter().any(|n| n == "Ilustre") { v.push("Ilustre".into()); }
     v.sort_by_key(|s| s.to_lowercase());
     v
 }
@@ -103,6 +104,12 @@ pub fn text_percent() -> Option<u16> {
 /// Reads a theme folder. Colours that cannot be read are left out and logged.
 pub fn load(folder: &Path, name: &str) -> Theme {
     let mut t = Theme { name: name.to_string(), ..Default::default() };
+    if name == "Ilustre" && !folder.join("theme.toml").is_file() {
+        if let Ok(mut theme) = parse(include_str!("../../../branding/theme/Ilustre/theme.toml")) {
+            theme.name = name.to_string();
+            return theme;
+        }
+    }
     let file = folder.join("theme.toml");
     match std::fs::read(&file) {
         Ok(bytes) => match toml_text(&bytes) {
