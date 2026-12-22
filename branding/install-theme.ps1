@@ -13,7 +13,7 @@ if (-not $ConfigDir) {
     $ConfigDir = $env:RUSTYFILES_CONFIG_DIR
 }
 if (-not $ConfigDir) {
-    $ConfigDir = Join-Path $env:APPDATA "rustyfiles"
+    $ConfigDir = Join-Path $env:APPDATA "ilustrefiles"
 }
 $themes = Join-Path $ConfigDir "themes"
 $dest = Join-Path $themes "Ilustre"
