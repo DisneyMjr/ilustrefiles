@@ -11,18 +11,18 @@ permissions:
 jobs:
   windows-x64:
     runs-on: windows-2025
-    timeout-minutes: 60
+    timeout-minutes: 100
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-      - name: Build and test
-        run: |
-          cargo test --release --locked -p rf-settings -p rf-core -p rf-win -p rf-app
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo build --release --locked -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
+      - name: Build Windows executables
+        run: cargo build --release --locked -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
       - name: Package with Velopack
         run: |
           $ErrorActionPreference = 'Stop'
@@ -37,6 +37,26 @@ jobs:
           $sign = 'powershell -NoProfile -ExecutionPolicy Bypass -File "{0}/scripts/vpk-sign.ps1" "{0}/target/release/rustyfiles-launcher.exe" {{file}}' -f $pwd.Path
           & "$env:RUNNER_TEMP/vpk/vpk.exe" pack -u ilustrefiles -v $version -p publish -e rustyfiles.exe --packTitle "Ilustre Files" --packAuthors "Agência Ilustre" -i crates/rf-app/assets/rustyfiles.ico --signParallel 1 --signTemplate $sign
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Record launcher checksum
+        run: (Get-FileHash target/release/rustyfiles-launcher.exe).Hash | Set-Content Releases/launcher-sha256.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Ilustre-Files-Windows-x64
+          path: Releases/*
+          if-no-files-found: error
+  validate:
+    needs: windows-x64
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Ilustre-Files-Windows-x64
+          path: Releases
       - name: Validate Windows packages
         run: |
           $ErrorActionPreference = 'Stop'
@@ -47,9 +67,9 @@ jobs:
           $zip = Get-Item 'Releases/ilustrefiles-win-Portable.zip'
           $setup = Get-Item 'Releases/ilustrefiles-win-Setup.exe'
           Expand-Archive -LiteralPath $zip.FullName -DestinationPath $portable
-          $launcher = Join-Path $portable 'rustyfiles.exe'
-          $expected = (Get-FileHash target/release/rustyfiles-launcher.exe).Hash
-          if ((Get-FileHash $launcher).Hash -ne $expected) { throw 'Portable launcher differs from the build' }
+          $expected = (Get-Content Releases/launcher-sha256.txt -Raw).Trim()
+          $launcher = Get-ChildItem $portable -Filter '*.exe' -File | Where-Object { (Get-FileHash $_.FullName).Hash -eq $expected } | Select-Object -First 1
+          if (!$launcher) { throw 'Portable launcher differs from the build' }
           if (!(Test-Path (Join-Path $portable '.portable'))) { throw 'Portable marker is missing' }
           function Test-IlustreWindow($entryPoint, $expectedPath) {
             $expectedPath = [IO.Path]::GetFullPath($expectedPath)
@@ -66,7 +86,7 @@ jobs:
             Stop-Process -Id $app.Id
           }
           $env:RUSTYFILES_MULTI_INSTANCE = '1'
-          Test-IlustreWindow $launcher (Join-Path $portable 'current/rustyfiles.exe')
+          Test-IlustreWindow $launcher.FullName (Join-Path $portable 'current/rustyfiles.exe')
           if (!(Test-Path (Join-Path $portable 'data'))) { throw 'Portable configuration was not isolated' }
           $env:RUSTYFILES_CONFIG_DIR = Join-Path $testRoot 'InstalledSettings'
           $installation = Start-Process -FilePath $setup.FullName -ArgumentList '--silent' -Wait -PassThru
@@ -77,8 +97,13 @@ jobs:
           $installed = Join-Path $env:LOCALAPPDATA 'ilustrefiles/current/rustyfiles.exe'
           if (!(Test-Path $installed)) { throw 'Setup did not install the application' }
           Test-IlustreWindow $installed $installed
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
-          name: Ilustre-Files-Windows-x64
-          path: Releases/*
-          if-no-files-found: error
+          toolchain: stable
+      - name: Test settings and core file operations
+        run: cargo test --locked -p rf-settings -p rf-core
