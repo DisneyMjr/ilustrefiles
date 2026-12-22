@@ -9,7 +9,7 @@ Gerenciador de arquivos da Agência Ilustre para Windows. A interface abre em po
 Acesse [GitHub Releases](https://github.com/DisneyMjr/ilustrefiles/releases) para ver as versões publicadas.
 
 - **Instalador**. Execute `ilustrefiles-win-Setup.exe`.
-- **Portátil**. Extraia todo o conteúdo de `ilustrefiles-win-Portable.zip` e abra `rustyfiles.exe` na pasta extraída. Mantenha a estrutura do ZIP para que os dados fiquem na pasta `data`.
+- **Portátil**. Extraia todo o conteúdo de `ilustrefiles-win-Portable.zip` e abra `Ilustre Files.exe` na pasta extraída. Mantenha a estrutura do ZIP para que os dados fiquem na pasta `data`.
 
 ## Código e licença
 
