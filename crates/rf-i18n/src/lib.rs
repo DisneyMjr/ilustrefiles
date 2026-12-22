@@ -401,8 +401,9 @@ fn ilustre_label(text: &'static str) -> &'static str {
         let mut after = 0;
         for (start, _) in text.to_ascii_lowercase().match_indices("rustyfiles") {
             label.push_str(&text[after..start]);
-            label.push_str("Ilustre Files");
             after = start + "rustyfiles".len();
+            let filename = text.as_bytes().get(after..after + 4).is_some_and(|suffix| suffix.eq_ignore_ascii_case(b".exe"));
+            label.push_str(if filename { "ilustrefiles" } else { "Ilustre Files" });
         }
         label.push_str(&text[after..]);
         Box::leak(label.into_boxed_str())
@@ -799,6 +800,7 @@ mod ilustre_brand_tests {
     #[test]
     fn replaces_the_upstream_display_name_without_changing_the_lookup_key() {
         assert_eq!(super::ilustre_label("Abrir pastas no rustyfiles?"), "Abrir pastas no Ilustre Files?");
+        assert_eq!(super::ilustre_label("Run rustyfiles.exe"), "Run ilustrefiles.exe");
         assert_eq!(super::ilustre_label("RustyFiles, rustyfiles e RUSTYFILES"), "Ilustre Files, Ilustre Files e Ilustre Files");
     }
 }

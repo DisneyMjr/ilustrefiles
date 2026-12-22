@@ -34,7 +34,7 @@ if (Test-Path $Stage) { Remove-Item $Stage -Recurse -Force }
 New-Item -ItemType Directory $Stage | Out-Null
 
 # the program files, without what belongs to the Velopack edition only (its launcher)
-Get-ChildItem $Files -File | Where-Object { $_.Name -ne 'rustyfiles-launcher.exe' } | Copy-Item -Destination $Stage
+Get-ChildItem $Files -File | Where-Object { $_.Name -ne 'ilustrefiles-launcher.exe' } | Copy-Item -Destination $Stage
 if (-not (Test-Path $Open -PathType Leaf)) { throw "msix-pack: the launcher $Open is missing" }
 Copy-Item $Open -Destination (Join-Path $Stage 'rustyfiles-open.exe')
 Copy-Item (Join-Path $root 'packaging/msix/Assets') -Destination (Join-Path $Stage 'Assets') -Recurse

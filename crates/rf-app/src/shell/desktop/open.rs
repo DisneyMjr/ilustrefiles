@@ -7,9 +7,9 @@
 //!
 //! 1. THROUGH ITS PIPE. A running rustyfiles serves a named pipe (`rf_win::single_instance`) that every second launch writes its
 //!    argument to; the host writes the same line itself, at once, without starting a process. Before, every open started a new
-//!    `rustyfiles.exe` (a large program: the loader, Velopack's start-up check, the panic log, GDI+ and the logger) that had to find
+//!    `ilustrefiles.exe` (a large program: the loader, Velopack's start-up check, the panic log, GDI+ and the logger) that had to find
 //!    the pipe and write the same line before the window could appear.
-//! 2. BY STARTING `rustyfiles.exe <argument>` when nothing answers on the pipe (no main app runs): the start is a cold one, as a
+//! 2. BY STARTING `ilustrefiles.exe <argument>` when nothing answers on the pipe (no main app runs): the start is a cold one, as a
 //!    shortcut's would be.
 //!
 //! Both happen on a thread of their own: a pipe write and a process start can each stall on a busy PC, and the UI thread of the host
@@ -121,7 +121,7 @@ pub fn open_location(parsing_name: Option<&str>, loc: Location, cx: &mut App) {
         );
         if tracing() {
             log::warn!("open-trace: {how:?}; thread up after {} us, handed over after {} us (from the double click being handled)", on_thread.as_micros(), asked.elapsed().as_micros());
-            mark(if how == Delivery::Started { "host: rustyfiles.exe was started (the window comes after its own start-up: RUSTYFILES_TRACE_START=1 in its environment shows it)" } else { "host: handed over" });
+            mark(if how == Delivery::Started { "host: ilustrefiles.exe was started (the window comes after its own start-up: RUSTYFILES_TRACE_START=1 in its environment shows it)" } else { "host: handed over" });
         }
     });
     if let Err(e) = spawned {

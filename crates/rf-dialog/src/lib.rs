@@ -1050,7 +1050,7 @@ mod com {
             for exe in ["explorer.exe", "EXPLORER.EXE", "sihost.exe", "StartMenuExperienceHost.exe", "SearchHost.exe"] {
                 assert!(is_shell(exe), "{exe}");
             }
-            for exe in ["notepad.exe", "chrome.exe", "WhatsApp.Root.exe", "rustyfiles.exe", "explorer.exe.bak", ""] {
+            for exe in ["notepad.exe", "chrome.exe", "WhatsApp.Root.exe", "ilustrefiles.exe", "explorer.exe.bak", ""] {
                 assert!(!is_shell(exe), "{exe}");
             }
         }

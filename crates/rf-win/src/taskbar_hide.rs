@@ -39,7 +39,7 @@ use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObj
 use windows::core::{BOOL, PCWSTR};
 
 /// The guard program's file name, next to the host's.
-pub const GUARD_FILE: &str = "rustyfiles-shellguard.exe";
+pub const GUARD_FILE: &str = "ilustrefiles-shellguard.exe";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// Lets the guard leave the host's job object, if the job allows it: a job that is closed with kill-on-close (a launcher, a
 /// terminal, a tool that ends "everything it started") would otherwise end the guard together with the host, and then nobody is
@@ -87,7 +87,7 @@ fn create_new_event(name: &str) -> Result<isize, String> {
 pub struct Config {
     /// The folder with `shell-state.json` (the guard is given the same one).
     pub state_dir: PathBuf,
-    /// `rustyfiles-shellguard.exe`.
+    /// `ilustrefiles-shellguard.exe`.
     pub guard_exe: PathBuf,
     /// The thickness of the dock's band in device px (`None`: the dock reserves none, `dock_reserve` is off), as far as it is known at
     /// the start. It changes through [`TaskbarHider::set_band`]. Session only, never saved.
@@ -675,7 +675,7 @@ fn run_thread(ctx: Box<Ctx>, tx: Sender<Result<isize, String>>) {
 /// the situation ("Explorer does not own the shell window", "Explorer has no visible taskbar right now") are not faults.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fault {
-    /// `rustyfiles-shellguard.exe` was not found next to the program.
+    /// `ilustrefiles-shellguard.exe` was not found next to the program.
     GuardMissing,
     /// The guard was started and did not confirm in time.
     GuardNotConfirmed,

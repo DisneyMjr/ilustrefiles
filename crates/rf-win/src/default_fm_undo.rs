@@ -55,7 +55,13 @@ pub fn verb_command(classes_root: &str, verb: &str) -> Option<String> {
 }
 
 pub fn ours(classes_root: &str, verb: &str) -> bool {
-    verb_command(classes_root, verb).is_some_and(|v| v.to_lowercase().contains("rustyfiles"))
+    verb_command(classes_root, verb).is_some_and(|v| is_our_command(&v))
+}
+
+/// Recognize existing registrations so an update can repair the path to the renamed binary.
+pub fn is_our_command(command: &str) -> bool {
+    let command = command.to_ascii_lowercase();
+    command.contains("ilustrefiles") || command.contains("rustyfiles")
 }
 
 /// Our old archive verb overrides go (another app's own ones stay).
@@ -177,6 +183,6 @@ pub fn is_enabled(classes_root: &str) -> bool {
     CURRENT_USER
         .open(format!(r"{classes_root}\Folder\shell\open\command"))
         .and_then(|k| k.get_string(""))
-        .map(|v| v.to_lowercase().contains("rustyfiles"))
+        .map(|v| is_our_command(&v))
         .unwrap_or(false)
 }

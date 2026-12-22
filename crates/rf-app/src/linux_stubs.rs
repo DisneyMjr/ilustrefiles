@@ -305,7 +305,7 @@ pub mod picker {
     use std::rc::Rc;
     use gpui_kit::component::input::InputState;
     use gpui_kit::*;
-    use rustyfiles_dialog::proto::{Mode, Request};
+    use ilustrefiles_dialog::proto::{Mode, Request};
     use crate::folder_view::FolderView;
     use crate::theme::Palette;
     use crate::workspace::Workspace;

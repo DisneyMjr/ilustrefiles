@@ -1295,13 +1295,13 @@ mod tests {
         assert!(hot.runs.iter().all(|m| m.shared) && !hot.runs.is_empty(), "every background run handed over to the copy");
         let pid = hot.runs[0].pid;
         std::thread::sleep(std::time::Duration::from_millis(500));
-        assert!(std::process::Command::new("tasklist").args(["/FI", &format!("PID eq {pid}"), "/NH"]).output().map(|o| !String::from_utf8_lossy(&o.stdout).contains("rustyfiles")).unwrap(), "the background copy was ended");
+        assert!(std::process::Command::new("tasklist").args(["/FI", &format!("PID eq {pid}"), "/NH"]).output().map(|o| !String::from_utf8_lossy(&o.stdout).contains("ilustrefiles")).unwrap(), "the background copy was ended");
         let pic = rf_win::bench::render_card(&super::card_svg(&r), 1.0, crate::brand::FONTS).unwrap();
         std::fs::write(std::env::temp_dir().join("rf-bench-card-background.png"), &pic.png).unwrap();
     }
 
     /// A short look against the others: the 100 000-file folder only, rustyfiles from scratch and in the background, File Explorer
-    /// and Arke when installed; the card goes to %TEMP%\rf-bench-card-quick.png. Put the RELEASE rustyfiles.exe beside the test
+    /// and Arke when installed; the card goes to %TEMP%\rf-bench-card-quick.png. Put the RELEASE ilustrefiles.exe beside the test
     /// runner first (`rustyfiles_app` starts the one beside it). Opens windows and needs the mouse left alone for a minute or two:
     /// run by hand (`cargo test -p rf-app --lib quick_versus -- --ignored --nocapture`). The last results of Settings › Speed test
     /// are kept and put back.

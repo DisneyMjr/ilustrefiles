@@ -3092,7 +3092,7 @@ impl Workspace {
         pk.filter_ix.set(ix);
         let patterns = pk.patterns();
         // Save: the name's extension follows the chosen type, as in Windows' own dialog (issue 424)
-        if pk.req.mode == rustyfiles_dialog::proto::Mode::Save {
+        if pk.req.mode == ilustrefiles_dialog::proto::Mode::Save {
             let typed = pk.name.read(cx).value().to_string();
             if let Some(name) = crate::picker::renamed_for_type(&typed, &before, &patterns) {
                 pk.name.update(cx, |st, cx| st.set_value(name, window, cx));
@@ -4640,7 +4640,7 @@ impl Workspace {
         }
         let (mode, return_to_name) = match self.picker() {
             Some(s) => {
-                use rustyfiles_dialog::proto::Mode;
+                use ilustrefiles_dialog::proto::Mode;
                 let m = match s.req.mode {
                     Mode::Open => JumpMode::PickerOpen,
                     Mode::Save => JumpMode::PickerSave,
@@ -4676,7 +4676,7 @@ impl Workspace {
             this.quick_jump = None;
             this._quick_jump_sub = None;
             let to_name = std::mem::take(&mut this.quick_jump_return_to_name);
-            let is_save_picker = this.picker().is_some_and(|s| s.req.mode == rustyfiles_dialog::proto::Mode::Save);
+            let is_save_picker = this.picker().is_some_and(|s| s.req.mode == ilustrefiles_dialog::proto::Mode::Save);
             let restore_focus = |this: &mut Self, window: &mut Window, cx: &mut Context<Self>, prefer_name: bool| {
                 if prefer_name && let Some(s) = this.picker() {
                     s.name.update(cx, |st, cx| st.focus(window, cx));
@@ -12460,7 +12460,7 @@ impl Render for Workspace {
                                         return;
                                     }
                                     let Some(s) = this.picker() else { return };
-                                    use rustyfiles_dialog::proto::Mode;
+                                    use ilustrefiles_dialog::proto::Mode;
                                     match (k.key.as_str(), s.req.mode) {
                                         ("s", Mode::Save | Mode::Folder) | ("o", Mode::Open | Mode::Folder) => {
                                             cx.stop_propagation();

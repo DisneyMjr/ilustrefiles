@@ -20,8 +20,8 @@ BEGIN
       VALUE "ProductName", "Ilustre Files"
       VALUE "FileVersion", "1.3.4"
       VALUE "ProductVersion", "1.3.4"
-      VALUE "OriginalFilename", "rustyfiles.exe"
-      VALUE "InternalName", "rustyfiles"
+      VALUE "OriginalFilename", "ilustrefiles.exe"
+      VALUE "InternalName", "ilustrefiles"
     END
   END
   BLOCK "VarFileInfo"

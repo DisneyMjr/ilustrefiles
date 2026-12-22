@@ -89,14 +89,14 @@ fn play(send: impl Fn(Arc<RenderImage>) -> bool) {
     }
 }
 
-/// The rustyfiles.exe the update replaces and restarts: the one that started this window (`--exe=`, see [`launch`]), else the
+/// The ilustrefiles.exe the update replaces and restarts: the one that started this window (`--exe=`, see [`launch`]), else the
 /// installed one.
 ///
 /// WHY (issue 85: "When updating the portable version ... the splash screen stays on screen and doesn't disappear"). Only the
 /// installed place was looked at; a portable copy lives in a folder of its own, so its new window was never seen, and the splash
 /// stayed until its two minutes were up.
 fn installed_exe() -> Option<PathBuf> {
-    exe_from_args(std::env::args()).or_else(|| Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("rustyfiles").join("current").join("rustyfiles.exe")))
+    exe_from_args(std::env::args()).or_else(|| Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("ilustrefiles").join("current").join("ilustrefiles.exe")))
 }
 
 /// The `--exe=<path>` among the arguments.
@@ -219,8 +219,8 @@ pub fn launch() -> Option<std::process::Child> {
 mod tests {
     #[test]
     fn the_splash_waits_for_the_exe_it_was_started_for() {
-        let args = ["x.exe", "--update-splash", r"--exe=D:\Tools\rustyfiles\current\rustyfiles.exe"].map(String::from);
-        assert_eq!(super::exe_from_args(args), Some(std::path::PathBuf::from(r"D:\Tools\rustyfiles\current\rustyfiles.exe")));
+        let args = ["x.exe", "--update-splash", r"--exe=D:\Tools\rustyfiles\current\ilustrefiles.exe"].map(String::from);
+        assert_eq!(super::exe_from_args(args), Some(std::path::PathBuf::from(r"D:\Tools\rustyfiles\current\ilustrefiles.exe")));
         assert_eq!(super::exe_from_args(["x.exe", "--update-splash"].map(String::from)), None);
     }
 

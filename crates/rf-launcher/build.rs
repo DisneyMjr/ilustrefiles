@@ -1,5 +1,5 @@
-// The icon and the version resource of rustyfiles-launcher.exe. It sits at the root of the install folder and of the portable zip as
-// rustyfiles.exe, so it shows the app's icon; its version resource says plainly that it is the launcher (Velopack's stub was given the
+// The icon and the version resource of ilustrefiles-launcher.exe. It sits at the root of the install folder and of the portable zip as
+// ilustrefiles.exe, so it shows the app's icon; its version resource says plainly that it is the launcher (Velopack's stub was given the
 // app's own identity while packing, the shape antivirus engines flag).
 fn main() {
     #[cfg(windows)]
@@ -16,11 +16,11 @@ fn resources() {
     println!("cargo:rerun-if-changed={}", icon.display());
     let icon = icon.display().to_string().replace('\\', "/");
     let rc = format!(
-        "1 ICON \"{icon}\"\n1 VERSIONINFO\nFILEVERSION {commas}\nPRODUCTVERSION {commas}\nFILEOS 0x40004\nFILETYPE 0x1\nBEGIN\n  BLOCK \"StringFileInfo\"\n  BEGIN\n    BLOCK \"040904B0\"\n    BEGIN\n      VALUE \"CompanyName\", \"Agencia Ilustre\"\n      VALUE \"FileDescription\", \"Ilustre Files Launcher\"\n      VALUE \"ProductName\", \"Ilustre Files\"\n      VALUE \"FileVersion\", \"{ver}\"\n      VALUE \"ProductVersion\", \"{ver}\"\n      VALUE \"OriginalFilename\", \"rustyfiles-launcher.exe\"\n      VALUE \"LegalCopyright\", \"MIT License\"\n    END\n  END\n  BLOCK \"VarFileInfo\"\n  BEGIN\n    VALUE \"Translation\", 0x0409, 0x04B0\n  END\nEND\n"
+        "1 ICON \"{icon}\"\n1 VERSIONINFO\nFILEVERSION {commas}\nPRODUCTVERSION {commas}\nFILEOS 0x40004\nFILETYPE 0x1\nBEGIN\n  BLOCK \"StringFileInfo\"\n  BEGIN\n    BLOCK \"040904B0\"\n    BEGIN\n      VALUE \"CompanyName\", \"Agencia Ilustre\"\n      VALUE \"FileDescription\", \"Ilustre Files Launcher\"\n      VALUE \"ProductName\", \"Ilustre Files\"\n      VALUE \"FileVersion\", \"{ver}\"\n      VALUE \"ProductVersion\", \"{ver}\"\n      VALUE \"OriginalFilename\", \"ilustrefiles-launcher.exe\"\n      VALUE \"LegalCopyright\", \"MIT License\"\n    END\n  END\n  BLOCK \"VarFileInfo\"\n  BEGIN\n    VALUE \"Translation\", 0x0409, 0x04B0\n  END\nEND\n"
     );
     let path = out.join("launcher.rc");
     std::fs::write(&path, rc).expect("write launcher.rc");
-    embed_resource::compile_for(&path, ["rustyfiles-launcher", "rustyfiles-open"], embed_resource::NONE)
+    embed_resource::compile_for(&path, ["ilustrefiles-launcher", "rustyfiles-open"], embed_resource::NONE)
         .manifest_optional()
         .expect("embed the launcher's resources");
     // directlook.exe: DirectLook's own icon and name, so Task Manager's startup list and the tray keep telling it from rustyfiles

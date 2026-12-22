@@ -120,13 +120,13 @@ pub fn launcher() -> Option<PathBuf> {
     data_dir()?;
     let exe = std::env::current_exe().ok()?;
     let root = exe.parent()?.parent()?;
-    ["Ilustre Files.exe", "rustyfiles.exe"].into_iter().map(|name| root.join(name)).find(|stub| stub.is_file())
+    ["Ilustre Files.exe", "ilustrefiles.exe", "rustyfiles.exe"].into_iter().map(|name| root.join(name)).find(|stub| stub.is_file())
 }
 
 /// Gives a window of the portable copy what the taskbar pins: the launcher ([`launcher`]), not the running program.
 ///
 /// WHY (issue 184: "with each update the pinning goes away", on the portable copy). A pinned window is pinned as its program,
-/// `current\rustyfiles.exe`; an update replaces `current\`, and Windows drops a pin whose file went away. The installed copy has
+/// `current\ilustrefiles.exe`; an update replaces `current\`, and Windows drops a pin whose file went away. The installed copy has
 /// Velopack's Start menu shortcut, which the taskbar pins instead (same AppUserModelID); the portable copy has none. With the
 /// window's relaunch command set to the launcher, the pin is a shortcut to the launcher, which every update keeps.
 pub fn mark_window(hwnd: isize, app_id: &str) {
@@ -163,10 +163,10 @@ mod tests {
     #[test]
     fn only_a_copy_in_a_portable_folder_has_a_data_folder_of_its_own() {
         let marker = |root: &'static str| move |p: &Path| p == Path::new(root).join(".portable");
-        let exe = Path::new(r"E:\Tools\rustyfiles\current\rustyfiles.exe");
+        let exe = Path::new(r"E:\Tools\rustyfiles\current\ilustrefiles.exe");
         assert_eq!(data_dir_for(exe, &marker(r"E:\Tools\rustyfiles")), Some(PathBuf::from(r"E:\Tools\rustyfiles\data")));
         assert_eq!(data_dir_for(exe, &|_| false), None, "an installed copy has no .portable beside current");
-        assert_eq!(data_dir_for(Path::new(r"E:\build\rustyfiles.exe"), &|_| true), None, "a build is not in current");
+        assert_eq!(data_dir_for(Path::new(r"E:\build\ilustrefiles.exe"), &|_| true), None, "a build is not in current");
     }
 
     #[test]

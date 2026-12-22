@@ -772,7 +772,7 @@ mod tests {
     #[test]
     fn exact_name_and_shallower_path_rank_first() {
         let indexed = vec![
-            file(r"C:\AI\rustyfiles\target\debug\rustyfiles_dialog.dll"),
+            file(r"C:\AI\rustyfiles\target\debug\ilustrefiles_dialog.dll"),
             dir(r"C:\AI\rustyfiles", Origin::Indexed),
         ];
         let (_, rows) = merge_rows(JumpMode::PickerOpen, None, "rustyfiles", &[], &indexed);
