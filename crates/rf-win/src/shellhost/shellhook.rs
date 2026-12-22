@@ -455,7 +455,7 @@ mod taskman_tests {
     fn the_task_manager_window_is_left_to_an_explorer_that_is_on_its_way() {
         assert!(explorer_expected(None), "the machine's default shell");
         assert!(explorer_expected(Some(r"C:\Windows\Explorer.exe")));
-        assert!(!explorer_expected(Some(r#""C:\Apps\rustyfiles\rustyfiles-shellguard.exe""#)));
+        assert!(!explorer_expected(Some(r#""C:\Apps\rustyfiles\ilustrefiles-shellguard.exe""#)));
 
         assert!(waits_for_explorer(true, Duration::ZERO));
         assert!(waits_for_explorer(true, Duration::from_secs(46)), "a slow sign-in");

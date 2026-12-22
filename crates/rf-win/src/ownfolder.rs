@@ -81,7 +81,7 @@ pub fn needs_the_folder(args: &[String]) -> bool {
     false
 }
 
-/// `I:` and nothing more: a drive without a folder (issue 4225: `rustyfiles.exe "I:"`). Windows would read it as the drive's own
+/// `I:` and nothing more: a drive without a folder (issue 4225: `ilustrefiles.exe "I:"`). Windows would read it as the drive's own
 /// current directory, but the program opens the drive's root for it (tried with the working directory in a folder of the drive), so
 /// nothing here needs the folder the process stands in.
 fn is_bare_drive(a: &str) -> bool {
@@ -129,17 +129,17 @@ pub fn leave_drive(letter: char) -> bool {
 mod tests {
     use super::*;
 
-    const EXE: &str = r"C:\Users\x\AppData\Local\rustyfiles\current\rustyfiles.exe";
+    const EXE: &str = r"C:\Users\x\AppData\Local\rustyfiles\current\ilustrefiles.exe";
 
     #[test]
     fn the_installation_is_the_folder_above_current() {
         assert_eq!(install_root(Path::new(EXE)), Some(PathBuf::from(r"C:\Users\x\AppData\Local\rustyfiles")));
         assert_eq!(install_root(Path::new(r"C:\Users\x\AppData\Local\rustyfiles\CURRENT\directlook.exe")), Some(PathBuf::from(r"C:\Users\x\AppData\Local\rustyfiles")));
         // a portable copy or a build: the program's own folder
-        assert_eq!(install_root(Path::new(r"D:\tools\rustyfiles\rustyfiles.exe")), Some(PathBuf::from(r"D:\tools\rustyfiles")));
-        assert_eq!(install_root(Path::new(r"C:\dev\rustyfiles\target\release\rustyfiles.exe")), Some(PathBuf::from(r"C:\dev\rustyfiles\target\release")));
+        assert_eq!(install_root(Path::new(r"D:\tools\rustyfiles\ilustrefiles.exe")), Some(PathBuf::from(r"D:\tools\rustyfiles")));
+        assert_eq!(install_root(Path::new(r"C:\dev\rustyfiles\target\release\ilustrefiles.exe")), Some(PathBuf::from(r"C:\dev\rustyfiles\target\release")));
         // a folder called "current" at the top of a drive is not the updater's layout: the drive is never the installation
-        assert_eq!(install_root(Path::new(r"C:\current\rustyfiles.exe")), Some(PathBuf::from(r"C:\current")));
+        assert_eq!(install_root(Path::new(r"C:\current\ilustrefiles.exe")), Some(PathBuf::from(r"C:\current")));
     }
 
     #[test]
@@ -188,7 +188,7 @@ mod tests {
         assert!(needs(&[r"N:\", "."]));
     }
 
-    /// Issue 4225: the Event Log named rustyfiles.exe ("I:") and directlook.exe (`--background --parent <pid>`) as the two programs that
+    /// Issue 4225: the Event Log named ilustrefiles.exe ("I:") and directlook.exe (`--background --parent <pid>`) as the two programs that
     /// stopped an eject. Neither argument is a path that needs the folder the process was started in.
     #[test]
     fn a_bare_drive_and_our_own_process_number_need_no_folder() {

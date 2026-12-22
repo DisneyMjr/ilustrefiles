@@ -463,7 +463,7 @@ impl Processes for RealProcesses {
         // the Store apps' host the guard started at sign-in holds the shell window, and Explorer would not take the desktop over
         // (issue 812); not for a stand-in, whose runs know nothing of it
         if self.explorer_stand_in.is_none() && end_shell_app_runtime() {
-            eprintln!("rustyfiles-shellguard: ended ShellAppRuntime, which held the shell window, so Explorer can take the desktop");
+            eprintln!("ilustrefiles-shellguard: ended ShellAppRuntime, which held the shell window, so Explorer can take the desktop");
         }
         let mut cmd = Command::new(&path);
         cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());

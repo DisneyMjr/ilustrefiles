@@ -14,7 +14,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use rf_core::Location;
-use rustyfiles_dialog::proto::{Mode, Request, Response, first_ext, read_msg, write_msg};
+use ilustrefiles_dialog::proto::{Mode, Request, Response, first_ext, read_msg, write_msg};
 
 use crate::folder_view::FolderView;
 use crate::settings::DialogPlacement;
@@ -133,7 +133,7 @@ pub fn begin(pipe: String, cx: &mut App) {
     .detach();
 }
 
-/// Whether the app that asked takes a folder from its Open dialog too (`rustyfiles_dialog::proto::folder_label_from`).
+/// Whether the app that asked takes a folder from its Open dialog too (`ilustrefiles_dialog::proto::folder_label_from`).
 fn takes_folders(req: &Request) -> bool {
     req.mode == Mode::Open && !req.folder_label.trim().is_empty()
 }
@@ -155,14 +155,14 @@ pub(crate) fn folder_choice(takes: bool, sel: &[(PathBuf, bool)], typed: &str, d
 /// Writes `Settings::dialog_windows_apps` to the file the dialog DLL reads (issue 371). Off the interface's thread.
 pub(crate) fn mirror_windows_apps(apps: Vec<String>) {
     std::thread::spawn(move || {
-        let Some(path) = rustyfiles_dialog::proto::windows_apps_path() else { return };
+        let Some(path) = ilustrefiles_dialog::proto::windows_apps_path() else { return };
         if apps.is_empty() && !path.exists() {
             return;
         }
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        if let Err(e) = std::fs::write(&path, rustyfiles_dialog::proto::windows_apps_text(&apps)) {
+        if let Err(e) = std::fs::write(&path, ilustrefiles_dialog::proto::windows_apps_text(&apps)) {
             log::warn!("dialog app list: {e}");
         }
     });
@@ -1452,7 +1452,7 @@ mod tests {
 
     #[test]
     fn a_folder_typed_as_the_name_gives_the_save_name_back() {
-        use rustyfiles_dialog::proto::{Filter, Mode, Request};
+        use ilustrefiles_dialog::proto::{Filter, Mode, Request};
         let filter = |name: &str, spec: &str| Filter { name: name.into(), spec: spec.into() };
         let save = Request {
             mode: Mode::Save,
@@ -1504,7 +1504,7 @@ mod tests {
     #[test]
     fn address_file_action_handles_open_save_and_folder_modes() {
         use super::{AddressFileAction, address_file_action};
-        use rustyfiles_dialog::proto::Mode;
+        use ilustrefiles_dialog::proto::Mode;
 
         let xpi = PathBuf::from(r"C:\Users\tb\Documents\firefox-extensions\Picket Domain Router-2.0.3.xpi");
         let zip = PathBuf::from(r"C:\Users\tb\archive.zip");
@@ -1540,7 +1540,7 @@ fn dialog_log(line: &str) {
 #[cfg(test)]
 mod start_folder_tests {
     use super::{finished_folder, start_folders};
-    use rustyfiles_dialog::proto::{Mode, Request};
+    use ilustrefiles_dialog::proto::{Mode, Request};
     use std::path::PathBuf;
 
     fn req(folder: Option<&str>, from_app: Option<bool>) -> Request {

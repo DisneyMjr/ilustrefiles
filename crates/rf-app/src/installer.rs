@@ -87,6 +87,13 @@ fn after_install_or_update() {
         let _ = rf_win::dialogs::set_start_with_windows_as("DirectLook", &me.with_file_name("directlook.exe"), &["--background"], true);
     }
     let _ = crate::dialog_registration(crate::DialogReg::Follow);
+    // Keep a user's existing shell choice when this install's guard is renamed.
+    if let Some(guard) = rf_win::shell_switch::guard_next_to(&me)
+        && let Some(current) = rf_win::shell_switch::current()
+        && rf_win::shell_switch::names_guard(&current, &guard.with_file_name("rustyfiles-shellguard.exe"))
+    {
+        let _ = rf_win::shell_switch::set(&guard, true);
+    }
     // the icon the user chose for rustyfiles' shortcuts (the update wrote them with the default)
     if let Some(icon) = crate::settings::Settings::load().app_icon {
         rf_win::shell::ensure_com();

@@ -1,7 +1,7 @@
 //! Searching subfolders, rustyfiles against File Explorer, the way people do it: both already
 //! running (Explorer's shell; a rustyfiles with its search index ready), a search link sent to
 //! each, the time until the results on screen stop changing for a second.
-//! `cargo run --release -p rf-win --example search_vs -- <rustyfiles.exe> <folder> <query> <rounds>`
+//! `cargo run --release -p rf-win --example search_vs -- <ilustrefiles.exe> <folder> <query> <rounds>`
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -12,7 +12,7 @@ use rf_win::bench::{AppKind, measure_change, measure_launch, place_on_top, windo
 
 fn main() -> anyhow::Result<()> {
     let mut a = std::env::args().skip(1);
-    let exe = PathBuf::from(a.next().expect("rustyfiles.exe"));
+    let exe = PathBuf::from(a.next().expect("ilustrefiles.exe"));
     let root = PathBuf::from(a.next().expect("folder"));
     let query = a.next().expect("query");
     let rounds: usize = a.next().map_or(3, |s| s.parse().unwrap());

@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 pub const ID: &str = "hyperdownload";
 
-/// The message a second launch (`rustyfiles.exe --hd-follow=<gid>`, started by the add-on's browser host) sends to the running
+/// The message a second launch (`ilustrefiles.exe --hd-follow=<gid>`, started by the add-on's browser host) sends to the running
 /// rustyfiles: show this download as a card of the Status Center.
 pub const FOLLOW_PREFIX: &str = "hd-follow:";
 
@@ -733,10 +733,10 @@ mod tests {
         let data = Path::new("data-folder");
         let mut s = crate::settings::Settings::default();
         s.hd_downloads = "chosen-folder".into();
-        let host = host_file(&s, data, Some(Path::new("rustyfiles.exe")));
+        let host = host_file(&s, data, Some(Path::new("ilustrefiles.exe")));
         assert_eq!(host["downloads"], json!("chosen-folder"));
         assert_eq!(host["data"], json!("data-folder"));
-        assert_eq!(host["rustyfiles"], json!("rustyfiles.exe"));
+        assert_eq!(host["rustyfiles"], json!("ilustrefiles.exe"));
         // none chosen: Windows' Downloads folder (or the data folder where Windows names none), never an empty text
         s.hd_downloads = "  ".into();
         let host = host_file(&s, data, None);

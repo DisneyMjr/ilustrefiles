@@ -23,7 +23,7 @@ use crate::proto::{Request, Response};
 /// How long rustyfiles may take to pick up the request (a cold start is well under a second).
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 
-/// The folder this DLL was loaded from (rustyfiles.exe sits next to it).
+/// The folder this DLL was loaded from (ilustrefiles.exe sits next to it).
 fn own_dir() -> Option<PathBuf> {
     unsafe {
         let mut m = HMODULE::default();
@@ -169,7 +169,7 @@ fn same_file(a: &std::path::Path, b: &std::path::Path) -> bool {
     plain(a).eq_ignore_ascii_case(&plain(b))
 }
 
-/// Whether `img` is the Microsoft Store edition's own program: `rustyfiles.exe` in a package of ours under `Program Files\WindowsApps`,
+/// Whether `img` is the Microsoft Store edition's own program: `ilustrefiles.exe` in a package of ours under `Program Files\WindowsApps`,
 /// a folder only Windows' installer writes. The Store edition starts through its launcher outside the package (crates/rf-launcher,
 /// `rustyfiles-open`), whose path is the one in the sidecar file, while the app that answers runs from the package's folder, which
 /// changes with every Store update (notes/design/2026-12-16-store-uninstall-safety.md).
@@ -177,7 +177,7 @@ fn store_package_exe(img: &std::path::Path) -> bool {
     let Some(pf) = std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles")) else { return false };
     let prefix = format!(r"{}\WindowsApps\GelenMedya.rustyfiles_", std::path::Path::new(&pf).display()).to_lowercase();
     let img = img.to_string_lossy().trim_start_matches(r"\\?\").to_lowercase();
-    img.starts_with(&prefix) && img.ends_with(r"\rustyfiles.exe") && !img.contains(r"\..\")
+    img.starts_with(&prefix) && img.ends_with(r"\ilustrefiles.exe") && !img.contains(r"\..\")
 }
 
 #[cfg(test)]
@@ -187,12 +187,12 @@ mod tests {
     #[test]
     fn only_rustyfiles_in_our_package_folder_is_the_store_edition() {
         let pf = std::path::PathBuf::from(std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles")).unwrap());
-        let ours = pf.join(r"WindowsApps\GelenMedya.rustyfiles_1.3.0.0_x64__3p6vatfpyx9c6\rustyfiles.exe");
+        let ours = pf.join(r"WindowsApps\GelenMedya.rustyfiles_1.3.0.0_x64__3p6vatfpyx9c6\ilustrefiles.exe");
         assert!(super::store_package_exe(&ours));
         assert!(super::store_package_exe(std::path::Path::new(&format!(r"\\?\{}", ours.display()))));
-        assert!(!super::store_package_exe(&pf.join(r"WindowsApps\Other.app_1.0.0.0_x64__x\rustyfiles.exe")));
+        assert!(!super::store_package_exe(&pf.join(r"WindowsApps\Other.app_1.0.0.0_x64__x\ilustrefiles.exe")));
         assert!(!super::store_package_exe(&pf.join(r"WindowsApps\GelenMedya.rustyfiles_1.3.0.0_x64__3p6vatfpyx9c6\other.exe")));
-        assert!(!super::store_package_exe(std::path::Path::new(r"C:\Users\x\AppData\Local\WindowsApps\GelenMedya.rustyfiles_1\rustyfiles.exe")));
+        assert!(!super::store_package_exe(std::path::Path::new(r"C:\Users\x\AppData\Local\WindowsApps\GelenMedya.rustyfiles_1\ilustrefiles.exe")));
     }
 
     #[test]
@@ -200,13 +200,13 @@ mod tests {
         let root = std::env::temp_dir().join(format!("rf-dialog-junction-{}", std::process::id()));
         let real = root.join("1.2.1");
         std::fs::create_dir_all(&real).unwrap();
-        std::fs::write(real.join("rustyfiles.exe"), b"x").unwrap();
+        std::fs::write(real.join("ilustrefiles.exe"), b"x").unwrap();
         std::fs::write(real.join("other.exe"), b"y").unwrap();
         let link = root.join("current");
         let made = std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(&link).arg(&real).output().is_ok_and(|o| o.status.success());
         if made {
-            assert!(super::same_file(&real.join("rustyfiles.exe"), &link.join("rustyfiles.exe")));
-            assert!(!super::same_file(&real.join("other.exe"), &link.join("rustyfiles.exe")));
+            assert!(super::same_file(&real.join("ilustrefiles.exe"), &link.join("ilustrefiles.exe")));
+            assert!(!super::same_file(&real.join("other.exe"), &link.join("ilustrefiles.exe")));
         }
         let _ = std::fs::remove_dir(&link);
         let _ = std::fs::remove_dir_all(&root);
@@ -221,11 +221,11 @@ pub fn pick(req: &Request, owner: HWND) -> Option<Response> {
     let name = format!(r"\\.\pipe\rustyfiles-pick-{}-{}-{}", unsafe { GetCurrentProcessId() }, N.fetch_add(1, Ordering::Relaxed), unguessable());
     // next to the DLL (a dev build), or where the sidecar file says (the registered copy)
     let dir = own_dir()?;
-    let exe = Some(dir.join("rustyfiles.exe"))
+    let exe = Some(dir.join("ilustrefiles.exe"))
         .filter(|p| p.exists())
         .or_else(|| std::fs::read_to_string(dir.join("rustyfiles-exe.txt")).ok().map(|s| PathBuf::from(s.trim())).filter(|p| p.exists()));
     let Some(exe) = exe else {
-        crate::log(&format!("pick: no rustyfiles.exe found from {}", dir.display()));
+        crate::log(&format!("pick: no ilustrefiles.exe found from {}", dir.display()));
         return None;
     };
     unsafe {

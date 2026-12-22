@@ -5,9 +5,6 @@ on:
     workflows: [Ilustre Files Windows]
     branches: [ilustre/windows-release]
     types: [completed]
-  push:
-    branches: [main]
-    paths: [.github/workflows/ilustre-publish.yml]
   workflow_dispatch:
     inputs:
       run_id:
@@ -80,13 +77,13 @@ jobs:
               $deadline = (Get-Date).AddSeconds(60)
               do {
                 Start-Sleep -Seconds 1
-                $app = Get-Process -Name rustyfiles -ErrorAction SilentlyContinue |
+                $app = Get-Process -Name ilustrefiles -ErrorAction SilentlyContinue |
                   Where-Object { $_.Path -eq $target -and $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like "*Ilustre Files" } |
                   Select-Object -First 1
               } until ($app -or (Get-Date) -ge $deadline)
               if (!$app) {
                 if ($started.HasExited) { Write-Host "Entry point exit code: $($started.ExitCode)" }
-                Get-Process -Name rustyfiles,update -ErrorAction SilentlyContinue |
+                Get-Process -Name ilustrefiles,update -ErrorAction SilentlyContinue |
                   Select-Object Id,Path,MainWindowTitle | Format-List | Out-Host
                 throw "App window did not open: $entry"
               }
@@ -104,7 +101,7 @@ jobs:
 
             Expand-Archive -LiteralPath 'C:\OEM\ilustrefiles-win-Portable.zip' -DestinationPath $portable
             Test-PackageFiles (Join-Path $portable 'current')
-            Test-Window (Join-Path $portable 'Ilustre Files.exe') (Join-Path $portable 'current\rustyfiles.exe')
+            Test-Window (Join-Path $portable 'Ilustre Files.exe') (Join-Path $portable 'current\ilustrefiles.exe')
             if (!(Test-Path (Join-Path $portable 'data'))) { throw 'Portable data directory is missing' }
 
             $setupLog = Join-Path $root 'setup.log'
@@ -112,7 +109,7 @@ jobs:
             $setup = Start-Process -FilePath 'C:\OEM\ilustrefiles-win-Setup.exe' -ArgumentList $setupArgs -PassThru
             if (!$setup.WaitForExit(120000) -or $setup.ExitCode -ne 0) { throw 'Setup did not complete successfully' }
             $installRoot = Join-Path $env:LOCALAPPDATA 'ilustrefiles'
-            $installed = Join-Path $installRoot 'current\rustyfiles.exe'
+            $installed = Join-Path $installRoot 'current\ilustrefiles.exe'
             Test-PackageFiles (Split-Path -Parent $installed)
             Test-Window (Join-Path $installRoot 'Ilustre Files.exe') $installed
             $result = 'passed'

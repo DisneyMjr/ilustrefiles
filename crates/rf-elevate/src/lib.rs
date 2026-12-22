@@ -37,8 +37,8 @@ pub mod mft;
 /// 8: `usbstop` and `usbresume` are confirmed by the helper itself, as `deleteshared` and shortcut changes are.
 pub const HELPER_VERSION: u32 = 8;
 
-/// The helper's file name, beside `rustyfiles.exe` in the app's folder and in Program Files.
-pub const EXE_NAME: &str = "rustyfiles-elevated.exe";
+/// The helper's file name, beside `ilustrefiles.exe` in the app's folder and in Program Files.
+pub const EXE_NAME: &str = "ilustrefiles-elevated.exe";
 
 /// The folder in Program Files that holds the copy the task runs.
 pub const INSTALL_DIR_NAME: &str = "rustyfiles-helper";
@@ -61,7 +61,7 @@ pub fn task_name(sid: &str) -> String {
 
 /// The pipe the helper listens on, one per user.
 pub fn pipe_name(sid: &str) -> String {
-    format!(r"\\.\pipe\rustyfiles-elevated-{sid}")
+    format!(r"\\.\pipe\ilustrefiles-elevated-{sid}")
 }
 
 /// A user's security identifier as Windows writes it (`S-1-5-21-…`): only these characters may go into the task's definition, its
@@ -535,10 +535,10 @@ mod tests {
 
     #[test]
     fn the_task_runs_the_program_files_copy_with_serve_for_that_user_only() {
-        let x = task_xml(SID, r"C:\Program Files\rustyfiles-helper\rustyfiles-elevated.exe");
+        let x = task_xml(SID, r"C:\Program Files\rustyfiles-helper\ilustrefiles-elevated.exe");
         assert!(x.contains(&format!("<UserId>{SID}</UserId>")));
         assert!(x.contains("<RunLevel>HighestAvailable</RunLevel>"));
-        assert!(x.contains(r"<Command>C:\Program Files\rustyfiles-helper\rustyfiles-elevated.exe</Command>"));
+        assert!(x.contains(r"<Command>C:\Program Files\rustyfiles-helper\ilustrefiles-elevated.exe</Command>"));
         assert!(x.contains("<Arguments>serve</Arguments>"));
         assert!(!x.contains("<Triggers>"), "only started by the app");
         // a path can't break out of the XML

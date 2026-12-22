@@ -4,7 +4,7 @@
 //! of any program is made and nothing of the user's is reached. Then, `RUNS` times each:
 //!
 //! * PIPE: writes the line to the pipe from this process (what the shell host does now). Timed to the line arriving.
-//! * PROCESS: starts `rustyfiles.exe <argument>` (what the host did before). That copy finds the mutex held, forwards its line over
+//! * PROCESS: starts `ilustrefiles.exe <argument>` (what the host did before). That copy finds the mutex held, forwards its line over
 //!   the pipe and ends without a window. Timed to the line arriving, and to the process ending.
 //!
 //! Run it with a test instance, a settings folder of its own and a temp folder of its own (the started copy tidies its temp folder
@@ -14,7 +14,7 @@
 //! set RUSTYFILES_INSTANCE=probe-open
 //! set RUSTYFILES_CONFIG_DIR=<an empty temp folder>
 //! set TEMP=<another empty temp folder>
-//! cargo run --offline -p rf-win --example open_handover_probe -- <path of rustyfiles.exe> [runs]
+//! cargo run --offline -p rf-win --example open_handover_probe -- <path of ilustrefiles.exe> [runs]
 //! ```
 //!
 //! Nothing is written outside those folders and the registry is not touched.
@@ -32,7 +32,7 @@ fn median(v: &mut [f64]) -> f64 {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(exe) = args.first() else {
-        eprintln!("usage: open_handover_probe <rustyfiles.exe> [runs]");
+        eprintln!("usage: open_handover_probe <ilustrefiles.exe> [runs]");
         std::process::exit(2);
     };
     if std::env::var_os("RUSTYFILES_INSTANCE").is_none() || std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none() {

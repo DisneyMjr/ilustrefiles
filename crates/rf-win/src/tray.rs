@@ -66,7 +66,7 @@ static ICON_FILE: Mutex<String> = Mutex::new(String::new());
 /// The program's icon resource the tray shows when no icon file is set: 1 is rustyfiles', 2 DirectLook's (rf-app rustyfiles.rc).
 static ICON_RESOURCE: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(1);
 
-/// Which of the program's icon resources the tray shows (DirectLook, which runs in rustyfiles.exe, shows its own: 2).
+/// Which of the program's icon resources the tray shows (DirectLook, which runs in ilustrefiles.exe, shows its own: 2).
 pub fn set_icon_resource(id: u16) {
     ICON_RESOURCE.store(id, std::sync::atomic::Ordering::Relaxed);
 }

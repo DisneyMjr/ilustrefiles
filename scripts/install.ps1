@@ -1,5 +1,5 @@
 ﻿# Installs rustyfiles (and DirectLook, its Quick Look companion) for the current user (no admin rights needed):
-#   - from a release zip: uses rustyfiles.exe and directlook.exe next to this script
+#   - from a release zip: uses ilustrefiles.exe and directlook.exe next to this script
 #   - from the source tree: builds the release binaries first (unless -NoBuild)
 #   - copies both to %LOCALAPPDATA%\Programs\rustyfiles
 #   - creates a Start Menu shortcut (and a desktop shortcut with -Desktop)
@@ -55,7 +55,7 @@ if ($Uninstall) {
     Remove-ItemProperty "HKCU:\Software\RegisteredApplications" -Name "rustyfiles" -ErrorAction SilentlyContinue
     # Open/Save dialogs: Windows' own come back (only our registrations go)
     foreach ($c in '{DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7}', '{C0B4E2F3-BA21-4773-8DBA-335EC946EB8B}') {
-        if ((Get-ItemProperty "$classes\CLSID\$c\InprocServer32" -ErrorAction SilentlyContinue).'(default)' -like "*rustyfiles_dialog.dll") {
+        if ((Get-ItemProperty "$classes\CLSID\$c\InprocServer32" -ErrorAction SilentlyContinue).'(default)' -like "*ilustrefiles_dialog.dll") {
             Remove-Item "$classes\CLSID\$c" -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
@@ -66,12 +66,12 @@ if ($Uninstall) {
 }
 
 # a release zip has the programs next to this script; the source tree builds them
-$zip = (Test-Path (Join-Path $PSScriptRoot "rustyfiles.exe")) -and (Test-Path (Join-Path $PSScriptRoot "directlook.exe"))
+$zip = (Test-Path (Join-Path $PSScriptRoot "ilustrefiles.exe")) -and (Test-Path (Join-Path $PSScriptRoot "directlook.exe"))
 if ($zip) {
-    $exe = Join-Path $PSScriptRoot "rustyfiles.exe"
+    $exe = Join-Path $PSScriptRoot "ilustrefiles.exe"
     $dlExe = Join-Path $PSScriptRoot "directlook.exe"
-    $dll = Join-Path $PSScriptRoot "rustyfiles_dialog.dll"
-    $guard = Join-Path $PSScriptRoot "rustyfiles-shellguard.exe"
+    $dll = Join-Path $PSScriptRoot "ilustrefiles_dialog.dll"
+    $guard = Join-Path $PSScriptRoot "ilustrefiles-shellguard.exe"
 } else {
     if (-not $NoBuild) {
         Push-Location $root
@@ -79,11 +79,11 @@ if ($zip) {
         if ($LASTEXITCODE -ne 0) { Pop-Location; throw "The build failed." }
         Pop-Location
     }
-    $exe = Join-Path $root "target\release\rustyfiles.exe"
+    $exe = Join-Path $root "target\release\ilustrefiles.exe"
     $dlExe = Join-Path $root "target\release\directlook.exe"
-    $dll = Join-Path $root "target\release\rustyfiles_dialog.dll"
+    $dll = Join-Path $root "target\release\ilustrefiles_dialog.dll"
     # (the Dock hides Windows' taskbar through it, and gives it back if the Dock stops: issue 445)
-    $guard = Join-Path $root "target\release\rustyfiles-shellguard.exe"
+    $guard = Join-Path $root "target\release\ilustrefiles-shellguard.exe"
 }
 foreach ($e in @($exe, $dlExe, $dll)) { if (-not (Test-Path $e)) { throw "Not found: $e (build with: cargo build --release -p rf-app -p rf-dialog -p rf-shellguard)" } }
 
@@ -102,21 +102,21 @@ for ($try = 1; ; $try++) {
 # the taskbar guard (a release zip of an older version may not have it)
 if (Test-Path $guard) {
     try { Copy-Item $guard $dest -Force -ErrorAction Stop }
-    catch { Write-Warning "rustyfiles-shellguard.exe was not replaced (in use?): $_" }
-} else { Write-Warning "rustyfiles-shellguard.exe not found: without it the Dock cannot hide Windows' taskbar" }
+    catch { Write-Warning "ilustrefiles-shellguard.exe was not replaced (in use?): $_" }
+} else { Write-Warning "ilustrefiles-shellguard.exe not found: without it the Dock cannot hide Windows' taskbar" }
 # The dialog DLL may be loaded in running apps (when Open/Save dialogs are on): a loaded DLL
 # can't be overwritten but can be renamed. Apps keep the old one; new dialogs load the new.
-Get-ChildItem $dest -Filter "rustyfiles_dialog.old-*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-$dllDest = Join-Path $dest "rustyfiles_dialog.dll"
+Get-ChildItem $dest -Filter "ilustrefiles_dialog.old-*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+$dllDest = Join-Path $dest "ilustrefiles_dialog.dll"
 try { Copy-Item $dll $dllDest -Force -ErrorAction Stop }
 catch {
-    Rename-Item $dllDest ("rustyfiles_dialog.old-{0}.dll" -f [DateTime]::Now.Ticks) -ErrorAction Stop
+    Rename-Item $dllDest ("ilustrefiles_dialog.old-{0}.dll" -f [DateTime]::Now.Ticks) -ErrorAction Stop
     Copy-Item $dll $dllDest -Force -ErrorAction Stop
 }
 
 # Windows caches an exe's display name; drop ours so a new FileDescription shows up
 $mui = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache"
-foreach ($n in 'rustyfiles.exe', 'directlook.exe') {
+foreach ($n in 'ilustrefiles.exe', 'directlook.exe') {
     foreach ($v in 'FriendlyAppName', 'ApplicationCompany') {
         Remove-ItemProperty $mui -Name "$(Join-Path $dest $n).$v" -ErrorAction SilentlyContinue
     }
@@ -125,13 +125,13 @@ foreach ($n in 'rustyfiles.exe', 'directlook.exe') {
 $shell = New-Object -ComObject WScript.Shell
 foreach ($lnkPath in @($startMenu) + $(if ($Desktop) { @($desktopLnk) } else { @() })) {
     $lnk = $shell.CreateShortcut($lnkPath)
-    $lnk.TargetPath = Join-Path $dest "rustyfiles.exe"
+    $lnk.TargetPath = Join-Path $dest "ilustrefiles.exe"
     $lnk.WorkingDirectory = $dest
     $lnk.Description = "rustyfiles - a fast file manager"
     $lnk.Save()
 }
 if ($Default) {
-    $app = Join-Path $dest "rustyfiles.exe"
+    $app = Join-Path $dest "ilustrefiles.exe"
     # back up whatever per-user folder verbs exist before overwriting them (once)
     $backup = Join-Path $dest "klasor-acma-yedek.reg"
     $open = (Get-ItemProperty "$classes\Folder\shell\open\command" -ErrorAction SilentlyContinue).'(default)'
@@ -160,5 +160,5 @@ if ($autostart -or ($running | Where-Object { $_.ProcessName -eq "directlook" })
     Start-Process -FilePath (Join-Path $dest "directlook.exe") -ArgumentList "--background"
     Write-Host "DirectLook was restarted."
 }
-Write-Host "Installed to $dest (rustyfiles.exe and directlook.exe)."
+Write-Host "Installed to $dest (ilustrefiles.exe and directlook.exe)."
 Write-Host "Start it from the Start menu: rustyfiles. Press Space on a file for DirectLook."

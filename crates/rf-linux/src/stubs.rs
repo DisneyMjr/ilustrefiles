@@ -390,7 +390,7 @@ pub mod desktop_colour {
 
 pub mod dialog_reg {
     pub const CLASSES: &str = "";
-    pub const DLL_NAME: &str = "rustyfiles_dialog.so";
+    pub const DLL_NAME: &str = "ilustrefiles_dialog.so";
     pub fn is_enabled(_classes: &str) -> bool { false }
     pub fn any_ours(_classes: &str) -> bool { false }
     pub fn enable(_dll: &str, _classes: &str) -> anyhow::Result<()> { Ok(()) }

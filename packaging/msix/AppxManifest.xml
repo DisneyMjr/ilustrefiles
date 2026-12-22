@@ -146,7 +146,7 @@
   </Resources>
 
   <Applications>
-    <Application Id="rustyfiles" Executable="rustyfiles.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="rustyfiles" Executable="ilustrefiles.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="rustyfiles"
         Description="A fast file manager for Windows, written in Rust."
@@ -157,9 +157,9 @@
       </uap:VisualElements>
       <Extensions>
         <!-- "rustyfiles" in Run, a terminal or a shortcut starts the packaged app -->
-        <uap3:Extension Category="windows.appExecutionAlias" Executable="rustyfiles.exe" EntryPoint="Windows.FullTrustApplication">
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="ilustrefiles.exe" EntryPoint="Windows.FullTrustApplication">
           <uap3:AppExecutionAlias>
-            <desktop:ExecutionAlias Alias="rustyfiles.exe" />
+            <desktop:ExecutionAlias Alias="ilustrefiles.exe" />
           </uap3:AppExecutionAlias>
         </uap3:Extension>
       </Extensions>

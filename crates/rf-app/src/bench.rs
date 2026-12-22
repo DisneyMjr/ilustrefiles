@@ -157,7 +157,7 @@ pub fn bench_dir() -> PathBuf {
 /// Until 1.2.0 the speed test measured rustyfiles only from scratch, so a card put a cold rustyfiles beside an Arke or Files that
 /// was already running (a card shared on 2026-12-10: Arke 300 ms *, rustyfiles 509 ms).
 pub fn rustyfiles_warm_app() -> App {
-    let exe = std::env::current_exe().map(|p| p.with_file_name("rustyfiles.exe")).unwrap_or_default();
+    let exe = std::env::current_exe().map(|p| p.with_file_name("ilustrefiles.exe")).unwrap_or_default();
     let cfg = bench_dir().join("rustyfiles-warm");
     App {
         kind: AppKind::Rustyfiles,
@@ -192,7 +192,7 @@ impl Drop for WarmCopy {
 
 /// rustyfiles itself, started fresh with its own settings folder.
 pub fn rustyfiles_app() -> App {
-    let exe = std::env::current_exe().map(|p| p.with_file_name("rustyfiles.exe")).unwrap_or_default();
+    let exe = std::env::current_exe().map(|p| p.with_file_name("ilustrefiles.exe")).unwrap_or_default();
     let cfg = bench_dir().join("rustyfiles-settings");
     App {
         kind: AppKind::Rustyfiles,
@@ -883,7 +883,7 @@ mod live_100k {
     fn open_100k() {
         use rf_win::bench::{App, AppKind};
         let fresh = super::rustyfiles_app();
-        let others = std::process::Command::new("tasklist").args(["/FI", "IMAGENAME eq rustyfiles.exe", "/NH"]).output().map(|o| String::from_utf8_lossy(&o.stdout).contains("rustyfiles.exe")).unwrap_or(true);
+        let others = std::process::Command::new("tasklist").args(["/FI", "IMAGENAME eq ilustrefiles.exe", "/NH"]).output().map(|o| String::from_utf8_lossy(&o.stdout).contains("ilustrefiles.exe")).unwrap_or(true);
         assert!(!others, "a rustyfiles is running: the warm runs would go to it");
         let cfg = super::bench_dir().join("rustyfiles-warm");
         std::fs::create_dir_all(&cfg).unwrap();
@@ -919,7 +919,7 @@ mod live_arke {
     /// from scratch with the test's settings; Arke from scratch (no Arke process left before the start) and Arke already running
     /// (it keeps running in the background by default, so its next start hands the folder to it). Ending Arke between its cold runs
     /// is why this is a test run by hand and not part of Settings › Speed test, which never ends another app's process:
-    /// `RF_BENCH_RUSTYFILES=<rustyfiles.exe> RF_BENCH_ARKE=<arke.exe> cargo test -p rf-app --lib live_arke -- --ignored --nocapture`.
+    /// `RF_BENCH_RUSTYFILES=<ilustrefiles.exe> RF_BENCH_ARKE=<arke.exe> cargo test -p rf-app --lib live_arke -- --ignored --nocapture`.
     /// Opens windows on top for a few minutes; the test folders must exist (one run of the speed test makes them).
     #[test]
     #[ignore]

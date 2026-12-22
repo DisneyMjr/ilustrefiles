@@ -2,7 +2,7 @@
 //! FileSaveDialog in this process only (CoRegisterClassObject; the registry is not touched), so
 //! the driver's "save the PDF as" request goes through it. Prints what the print calls returned;
 //! the dialog's own steps go to dialog.log. rustyfiles-exe.txt next to this exe names the
-//! rustyfiles.exe that shows the picker.
+//! ilustrefiles.exe that shows the picker.
 //! `cargo run --release -p rf-dialog --example print_pdf`
 
 #[cfg(windows)]
@@ -21,7 +21,7 @@ fn main() {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let mut f: *mut std::ffi::c_void = std::ptr::null_mut();
-        let hr = rustyfiles_dialog::DllGetClassObject(&FileSaveDialog as *const GUID, &IClassFactory::IID, &mut f);
+        let hr = ilustrefiles_dialog::DllGetClassObject(&FileSaveDialog as *const GUID, &IClassFactory::IID, &mut f);
         assert!(hr.is_ok(), "class object: {hr:?}");
         let factory = IClassFactory::from_raw(f);
         let unk: IUnknown = factory.cast().unwrap();

@@ -32,16 +32,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory publish | Out-Null
           $bin = 'target/release'
-          Copy-Item "$bin/rustyfiles.exe", "$bin/directlook.exe", "$bin/rustyfiles-shellguard.exe", "$bin/rustyfiles-elevated.exe", "$bin/rustyfiles_dialog.dll", LICENSE publish
+          Copy-Item "$bin/ilustrefiles.exe", "$bin/directlook.exe", "$bin/ilustrefiles-shellguard.exe", "$bin/ilustrefiles-elevated.exe", "$bin/ilustrefiles_dialog.dll", LICENSE publish
           New-Item -ItemType Directory publish/themes | Out-Null
           Copy-Item branding/theme/Ilustre publish/themes/Ilustre -Recurse
+          if (Get-ChildItem publish -File -Filter '*rustyfiles*') { throw 'Legacy binary name in release payload' }
+          if ((Get-Item publish/ilustrefiles.exe).VersionInfo.ProductName -ne 'Ilustre Files') { throw 'Invalid application metadata' }
           $version = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages.Where({ $_.name -eq 'rf-app' }).version
-          $sign = 'powershell -NoProfile -ExecutionPolicy Bypass -File "{0}/scripts/vpk-sign.ps1" "{0}/target/release/rustyfiles-launcher.exe"' -f $pwd.Path
+          $sign = 'powershell -NoProfile -ExecutionPolicy Bypass -File "{0}/scripts/vpk-sign.ps1" "{0}/target/release/ilustrefiles-launcher.exe"' -f $pwd.Path
           $sign += ' {{file}}'
-          & "$env:RUNNER_TEMP/vpk/vpk.exe" pack -u ilustrefiles -v $version -r win-x64 -c win -p publish -e rustyfiles.exe --packTitle "Ilustre Files" --packAuthors "Agência Ilustre" -i crates/rf-app/assets/rustyfiles.ico --signParallel 1 --signTemplate $sign
+          & "$env:RUNNER_TEMP/vpk/vpk.exe" pack -u ilustrefiles -v $version -r win-x64 -c win -p publish -e ilustrefiles.exe --packTitle "Ilustre Files" --packAuthors "Agência Ilustre" -i crates/rf-app/assets/rustyfiles.ico --signParallel 1 --signTemplate $sign
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Record launcher checksum
-        run: (Get-FileHash target/release/rustyfiles-launcher.exe).Hash | Set-Content Releases/launcher-sha256.txt
+        run: (Get-FileHash target/release/ilustrefiles-launcher.exe).Hash | Set-Content Releases/launcher-sha256.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Ilustre-Files-Windows-x64
@@ -80,7 +82,7 @@ jobs:
             $deadline = (Get-Date).AddSeconds(45)
             do {
               Start-Sleep -Seconds 1
-              $app = Get-Process -Name rustyfiles -ErrorAction SilentlyContinue |
+              $app = Get-Process -Name ilustrefiles -ErrorAction SilentlyContinue |
                 Where-Object { $_.Path -eq $expectedPath -and $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like "*Ilustre Files" } |
                 Select-Object -First 1
             } until ($app -or (Get-Date) -ge $deadline)
@@ -89,15 +91,15 @@ jobs:
             Stop-Process -Id $app.Id
           }
           $env:RUSTYFILES_MULTI_INSTANCE = '1'
-          Test-IlustreWindow $launcher.FullName (Join-Path $portable 'current/rustyfiles.exe')
+          Test-IlustreWindow $launcher.FullName (Join-Path $portable 'current/ilustrefiles.exe')
           if (!(Test-Path (Join-Path $portable 'data'))) { throw 'Portable configuration was not isolated' }
           $env:RUSTYFILES_CONFIG_DIR = Join-Path $testRoot 'InstalledSettings'
           $installation = Start-Process -FilePath $setup.FullName -ArgumentList '--silent' -Wait -PassThru
           if ($installation.ExitCode -ne 0) { throw "Setup exited with $($installation.ExitCode)" }
-          Get-Process -Name rustyfiles -ErrorAction SilentlyContinue |
+          Get-Process -Name ilustrefiles -ErrorAction SilentlyContinue |
             Where-Object { $_.Path -like "$env:LOCALAPPDATA\ilustrefiles\*" } |
             Stop-Process
-          $installed = Join-Path $env:LOCALAPPDATA 'ilustrefiles/current/rustyfiles.exe'
+          $installed = Join-Path $env:LOCALAPPDATA 'ilustrefiles/current/ilustrefiles.exe'
           if (!(Test-Path $installed)) { throw 'Setup did not install the application' }
           Test-IlustreWindow $installed $installed
   test:
