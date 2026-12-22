@@ -2,6 +2,7 @@
 # Paleta: #0B0B0B #FF6A00 #F6F4EF #9AA0A6
 # Compatível com o sistema de temas do rustyfiles.
 text_percent = 100
+font = "Montserrat"
 
 [dark]
 accent = "#FF6A00"

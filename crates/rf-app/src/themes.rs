@@ -103,6 +103,12 @@ pub fn text_percent() -> Option<u16> {
 
 /// Reads a theme folder. Colours that cannot be read are left out and logged.
 pub fn load(folder: &Path, name: &str) -> Theme {
+    let bundled = (name == "Ilustre" && !folder.is_dir())
+        .then(|| std::env::current_exe().ok())
+        .flatten()
+        .and_then(|exe| exe.parent().map(|dir| dir.join("themes").join("Ilustre")))
+        .filter(|path| path.join("theme.toml").is_file());
+    let folder = bundled.as_deref().unwrap_or(folder);
     let mut t = Theme { name: name.to_string(), ..Default::default() };
     if name == "Ilustre" && !folder.join("theme.toml").is_file() {
         if let Ok(mut theme) = parse(include_str!("../../../branding/theme/Ilustre/theme.toml")) {

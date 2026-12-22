@@ -31,6 +31,8 @@ jobs:
           New-Item -ItemType Directory publish | Out-Null
           $bin = 'target/release'
           Copy-Item "$bin/rustyfiles.exe", "$bin/directlook.exe", "$bin/rustyfiles-shellguard.exe", "$bin/rustyfiles-elevated.exe", "$bin/rustyfiles_dialog.dll", LICENSE publish
+          New-Item -ItemType Directory publish/themes | Out-Null
+          Copy-Item branding/theme/Ilustre publish/themes/Ilustre -Recurse
           $version = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages.Where({ $_.name -eq 'rf-app' }).version
           $sign = 'powershell -NoProfile -ExecutionPolicy Bypass -File "{0}/scripts/vpk-sign.ps1" "{0}/target/release/rustyfiles-launcher.exe" {{file}}' -f $pwd.Path
           & "$env:RUNNER_TEMP/vpk/vpk.exe" pack -u ilustrefiles -v $version -p publish -e rustyfiles.exe --packTitle "Ilustre Files" --packAuthors "Agência Ilustre" -i crates/rf-app/assets/rustyfiles.ico --signParallel 1 --signTemplate $sign
@@ -50,12 +52,13 @@ jobs:
           if ((Get-FileHash $launcher).Hash -ne $expected) { throw 'Portable launcher differs from the build' }
           if (!(Test-Path (Join-Path $portable '.portable'))) { throw 'Portable marker is missing' }
           function Test-IlustreWindow($entryPoint, $expectedPath) {
+            $expectedPath = [IO.Path]::GetFullPath($expectedPath)
             $null = Start-Process -FilePath $entryPoint -ArgumentList ('"{0}"' -f $sample.FullName) -PassThru
             $deadline = (Get-Date).AddSeconds(45)
             do {
               Start-Sleep -Seconds 1
               $app = Get-Process -Name rustyfiles -ErrorAction SilentlyContinue |
-                Where-Object { $_.Path -eq $expectedPath -and $_.MainWindowHandle -ne 0 } |
+                Where-Object { $_.Path -eq $expectedPath -and $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like "*Ilustre Files" } |
                 Select-Object -First 1
             } until ($app -or (Get-Date) -ge $deadline)
             if (!$app) { throw "Ilustre Files did not open a window: $entryPoint" }
@@ -68,6 +71,9 @@ jobs:
           $env:RUSTYFILES_CONFIG_DIR = Join-Path $testRoot 'InstalledSettings'
           $installation = Start-Process -FilePath $setup.FullName -ArgumentList '--silent' -Wait -PassThru
           if ($installation.ExitCode -ne 0) { throw "Setup exited with $($installation.ExitCode)" }
+          Get-Process -Name rustyfiles -ErrorAction SilentlyContinue |
+            Where-Object { $_.Path -like "$env:LOCALAPPDATA\ilustrefiles\*" } |
+            Stop-Process
           $installed = Join-Path $env:LOCALAPPDATA 'ilustrefiles/current/rustyfiles.exe'
           if (!(Test-Path $installed)) { throw 'Setup did not install the application' }
           Test-IlustreWindow $installed $installed

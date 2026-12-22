@@ -7,14 +7,14 @@ use std::sync::Arc;
 
 use gpui_kit::RenderImage;
 
-/// The wordmark's SVG: ink `#f2f0ec` for "rusty", ember for "files" and the logo's own colours.
-pub const WORDMARK: &str = include_str!("../assets/rustyfiles-wordmark.svg");
+/// The wordmark's SVG: ink `#F6F4EF` for "rusty", ember for "files" and the logo's own colours.
+pub const WORDMARK: &str = include_str!("../../../branding/ilustre-files-wordmark.svg");
 
 /// The small app mark SVG (used where a compact rustyfiles badge is needed, e.g. HyperSearch: issue 2295).
-pub const SMALL_LOGO: &str = include_str!("../assets/rustyfiles-small.svg");
+pub const SMALL_LOGO: &str = include_str!("../../../branding/ilustre-files-mark.svg");
 
 /// The ink the wordmark is made with (for a dark background).
-pub const WORDMARK_INK: &str = "#f2f0ec";
+pub const WORDMARK_INK: &str = "#F6F4EF";
 
 /// The fonts the card names: "Bricolage Grotesque 96pt" (SemiBold, headlines), "Bricolage Grotesque" (Regular, lines) and
 /// "Doto" (Black, the big numbers).
@@ -46,7 +46,11 @@ pub fn wordmark_nested(x: f32, y: f32, height: f32, ink: &str) -> String {
 
 fn render_svg_image(svg: &str, height_px: u32) -> Option<Arc<RenderImage>> {
     use resvg::{tiny_skia, usvg};
-    let tree = usvg::Tree::from_data(svg.as_bytes(), &usvg::Options::default()).ok()?;
+    let mut options = usvg::Options::default();
+    if svg.contains("<text") {
+        options.fontdb_mut().load_system_fonts();
+    }
+    let tree = usvg::Tree::from_data(svg.as_bytes(), &options).ok()?;
     let size = tree.size();
     let scale = height_px.max(1) as f32 / size.height();
     let width = (size.width() * scale).ceil() as u32;
@@ -84,7 +88,7 @@ mod tests {
     fn the_wordmark_is_whole_and_draws() {
         assert!(super::WORDMARK.contains(super::WORDMARK_INK), "the ink the app swaps is in the file");
         let a = super::wordmark_aspect();
-        assert!((3.0..4.5).contains(&a), "{a}");
+        assert!((5.0..6.0).contains(&a), "{a}");
         let nested = super::wordmark_nested(10.0, 20.0, 50.0, "#000000");
         assert!(nested.starts_with("<svg x=\"10\" y=\"20\"") && !nested.contains(super::WORDMARK_INK));
         let img = super::wordmark_image(40, "#000000").expect("drawn");

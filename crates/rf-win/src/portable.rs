@@ -5,7 +5,7 @@
 //! an update replaces `current\` and nothing else. So the data goes into `data\` beside `current\`: it moves with the folder (a USB
 //! stick, another PC) and survives updates.
 //!
-//! The first time the folder is made, the files the program had kept in `%APPDATA%\rustyfiles` until now (its settings, layouts,
+//! The first time the folder is made, the files the program had kept in `%APPDATA%\ilustrefiles` until now (its settings, layouts,
 //! sessions) are COPIED into it, so a portable copy that ran before keeps what it had. Folders (the file index, the jobs) are not
 //! copied: they are made again. Nothing is moved or deleted in AppData.
 //!
@@ -72,7 +72,7 @@ fn fill_new(root: &Path, dir: &Path) {
     if let Some(prev) = newest_sibling_data(root) {
         log::info!("portable: settings taken from {}", prev.display());
         first_fill(&prev, dir);
-    } else if let Some(old) = std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("rustyfiles")) {
+    } else if let Some(old) = std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("ilustrefiles")) {
         first_fill(&old, dir);
         // (AppData's settings are the installed copy's: its tabs and window place are not this copy's)
         strip_inherited(&dir.join("settings.toml"));
@@ -146,7 +146,7 @@ pub fn mark_window(hwnd: isize, app_id: &str) {
         unsafe {
             store.SetValue(&PKEY_AppUserModel_ID, &PROPVARIANT::from(app_id))?;
             store.SetValue(&PKEY_AppUserModel_RelaunchCommand, &PROPVARIANT::from(command.as_str()))?;
-            store.SetValue(&PKEY_AppUserModel_RelaunchDisplayNameResource, &PROPVARIANT::from("rustyfiles"))?;
+            store.SetValue(&PKEY_AppUserModel_RelaunchDisplayNameResource, &PROPVARIANT::from("Ilustre Files"))?;
             store.SetValue(&PKEY_AppUserModel_RelaunchIconResource, &PROPVARIANT::from(icon.as_str()))?;
             store.Commit()
         }
