@@ -1,0 +1,78 @@
+name: Ilustre Files Windows
+
+on:
+  push:
+    branches: [ilustre/windows-release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Build and test
+        run: |
+          cargo test --release --locked -p rf-settings -p rf-core -p rf-win -p rf-app
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --locked -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
+      - name: Package with Velopack
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet tool install --tool-path "$env:RUNNER_TEMP/vpk" vpk --version 1.2.161
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory publish | Out-Null
+          $bin = 'target/release'
+          Copy-Item "$bin/rustyfiles.exe", "$bin/directlook.exe", "$bin/rustyfiles-shellguard.exe", "$bin/rustyfiles-elevated.exe", "$bin/rustyfiles_dialog.dll", LICENSE publish
+          $version = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages.Where({ $_.name -eq 'rf-app' }).version
+          $sign = 'powershell -NoProfile -ExecutionPolicy Bypass -File "{0}/scripts/vpk-sign.ps1" "{0}/target/release/rustyfiles-launcher.exe" {{file}}' -f $pwd.Path
+          & "$env:RUNNER_TEMP/vpk/vpk.exe" pack -u ilustrefiles -v $version -p publish -e rustyfiles.exe --packTitle "Ilustre Files" --packAuthors "Agência Ilustre" -i crates/rf-app/assets/rustyfiles.ico --signParallel 1 --signTemplate $sign
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Validate Windows packages
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $testRoot = Join-Path $env:RUNNER_TEMP 'IlustreValidation'
+          $portable = Join-Path $testRoot 'Portable'
+          $sample = New-Item -ItemType Directory (Join-Path $testRoot 'Sample') -Force
+          Set-Content (Join-Path $sample.FullName 'teste.txt') 'Ilustre Files'
+          $zip = Get-Item 'Releases/ilustrefiles-win-Portable.zip'
+          $setup = Get-Item 'Releases/ilustrefiles-win-Setup.exe'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $portable
+          $launcher = Join-Path $portable 'rustyfiles.exe'
+          $expected = (Get-FileHash target/release/rustyfiles-launcher.exe).Hash
+          if ((Get-FileHash $launcher).Hash -ne $expected) { throw 'Portable launcher differs from the build' }
+          if (!(Test-Path (Join-Path $portable '.portable'))) { throw 'Portable marker is missing' }
+          function Test-IlustreWindow($entryPoint, $expectedPath) {
+            $null = Start-Process -FilePath $entryPoint -ArgumentList ('"{0}"' -f $sample.FullName) -PassThru
+            $deadline = (Get-Date).AddSeconds(45)
+            do {
+              Start-Sleep -Seconds 1
+              $app = Get-Process -Name rustyfiles -ErrorAction SilentlyContinue |
+                Where-Object { $_.Path -eq $expectedPath -and $_.MainWindowHandle -ne 0 } |
+                Select-Object -First 1
+            } until ($app -or (Get-Date) -ge $deadline)
+            if (!$app) { throw "Ilustre Files did not open a window: $entryPoint" }
+            Write-Host "Opened $($app.MainWindowTitle) from $expectedPath"
+            Stop-Process -Id $app.Id
+          }
+          $env:RUSTYFILES_MULTI_INSTANCE = '1'
+          Test-IlustreWindow $launcher (Join-Path $portable 'current/rustyfiles.exe')
+          if (!(Test-Path (Join-Path $portable 'data'))) { throw 'Portable configuration was not isolated' }
+          $env:RUSTYFILES_CONFIG_DIR = Join-Path $testRoot 'InstalledSettings'
+          $installation = Start-Process -FilePath $setup.FullName -ArgumentList '--silent' -Wait -PassThru
+          if ($installation.ExitCode -ne 0) { throw "Setup exited with $($installation.ExitCode)" }
+          $installed = Join-Path $env:LOCALAPPDATA 'ilustrefiles/current/rustyfiles.exe'
+          if (!(Test-Path $installed)) { throw 'Setup did not install the application' }
+          Test-IlustreWindow $installed $installed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Ilustre-Files-Windows-x64
+          path: Releases/*
+          if-no-files-found: error
