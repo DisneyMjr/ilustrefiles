@@ -81,13 +81,22 @@ jobs:
               Stop-Process -Id $app.Id
             }
 
+            function Test-PackageFiles($folder) {
+              $license = Get-Content -LiteralPath (Join-Path $folder 'LICENSE') -Raw -Encoding UTF8
+              if ($license -notmatch 'MIT License' -or $license -notmatch 'gelenmedya') { throw 'The original MIT license is missing' }
+              $theme = Get-Content -LiteralPath (Join-Path $folder 'themes\Ilustre\theme.toml') -Raw -Encoding UTF8
+              if ($theme -notmatch '#FF6A00') { throw 'The Ilustre theme is missing' }
+            }
+
             Expand-Archive -LiteralPath 'C:\OEM\ilustrefiles-win-Portable.zip' -DestinationPath $portable
+            Test-PackageFiles (Join-Path $portable 'current')
             Test-Window (Join-Path $portable 'Ilustre Files.exe') (Join-Path $portable 'current\rustyfiles.exe')
             if (!(Test-Path (Join-Path $portable 'data'))) { throw 'Portable data directory is missing' }
             $env:RUSTYFILES_CONFIG_DIR = Join-Path $root 'InstalledSettings'
             $setup = Start-Process -FilePath 'C:\OEM\ilustrefiles-win-Setup.exe' -ArgumentList '--silent' -PassThru
             if (!$setup.WaitForExit(120000) -or $setup.ExitCode -ne 0) { throw 'Setup did not complete successfully' }
             $installed = Join-Path $env:LOCALAPPDATA 'ilustrefiles\current\rustyfiles.exe'
+            Test-PackageFiles (Split-Path -Parent $installed)
             Test-Window $installed $installed
             $result = 'passed'
           } catch {
