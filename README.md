@@ -1,6 +1,6 @@
 # Ilustre Files
 
-<img src="branding/ilustre-files-wordmark.svg" width="480" alt="Ilustre Files">
+<img src="branding/ilustre-files-mark.svg" width="96" alt="Ilustre Files">
 
 Gerenciador de arquivos da Agência Ilustre para Windows. A interface abre em português brasileiro com o tema Ilustre. O aplicativo oferece abas, painéis lado a lado, pesquisa, visualização com a barra de espaço e navegação em arquivos compactados.
 
