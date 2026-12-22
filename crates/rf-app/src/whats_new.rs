@@ -36,7 +36,7 @@ use crate::theme::{self, Palette};
 /// The bundled pages, one file per release. A new release's file is listed here (a test fails for a file in the folder that is not).
 const FILES: &[&str] = &[include_str!("../whats_new/1.3.3.toml")];
 
-const NOTES_URL: &str = "https://github.com/gelenmedya/rustyfiles/releases/tag/v";
+const NOTES_URL: &str = "https://github.com/DisneyMjr/ilustrefiles/releases/tag/ilustre-v";
 
 /// A text in both languages.
 #[derive(Debug, Deserialize)]
@@ -356,7 +356,7 @@ fn hero(p: &Palette, release: &Release, turkish: bool) -> AnyElement {
                 .gap_2()
                 .items_center()
                 .child(Icon::new(L::Sparkles).size(px(16.)).text_color(p.accent))
-                .child(div().text_sm().font_weight(FontWeight::MEDIUM).text_color(p.accent).child(format!("rustyfiles {}", release.version))),
+                .child(div().text_sm().font_weight(FontWeight::MEDIUM).text_color(p.accent).child(format!("Ilustre Files {}", release.version))),
         )
         .child(div().text_3xl().font_weight(FontWeight::BOLD).whitespace_normal().child(release.title.shown(turkish).to_string()))
         .child(div().text_base().text_color(p.text_secondary).whitespace_normal().child(release.subtitle.shown(turkish).to_string()))
