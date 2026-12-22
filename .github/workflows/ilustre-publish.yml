@@ -5,6 +5,9 @@ on:
     workflows: [Ilustre Files Windows]
     branches: [ilustre/windows-release]
     types: [completed]
+  push:
+    branches: [main]
+    paths: [.github/workflows/ilustre-publish.yml]
   workflow_dispatch:
     inputs:
       run_id:
@@ -22,18 +25,24 @@ concurrency:
 
 jobs:
   windows-10:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      run_id: ${{ steps.build.outputs.run_id }}
     env:
       GH_TOKEN: ${{ github.token }}
       RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
     steps:
       - name: Verify the build and download its Windows packages
+        id: build
         run: |
           set -euo pipefail
-          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
           current="$(gh api "repos/$GITHUB_REPOSITORY/branches/ilustre/windows-release" --jq .commit.sha)"
+          if [[ -z "$RUN_ID" ]]; then
+            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ilustre-windows.yml/runs?head_sha=$current&status=success" --jq '.workflow_runs[0].id // empty')"
+          fi
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
             jq -e --arg repo "$GITHUB_REPOSITORY" --arg current "$current" '
               .head_sha == $current and
@@ -43,12 +52,12 @@ jobs:
               .head_repository.full_name == $repo
             ' >/dev/null
           gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" --name Ilustre-Files-Windows-x64 --dir packages
+          printf 'run_id=%s\n' "$RUN_ID" >> "$GITHUB_OUTPUT"
       - name: Run both packages in Windows 10 Enterprise 22H2
         run: |
           set -euo pipefail
           test -c /dev/kvm
           # The evaluated guest, ISO and package copies need room on the disposable runner.
-          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache
           df -h .
           mkdir -p guest-oem guest-results
           cp packages/ilustrefiles-win-Setup.exe packages/ilustrefiles-win-Portable.zip guest-oem/
@@ -66,9 +75,8 @@ jobs:
             $portable = Join-Path $root 'Portable'
             $sample = (New-Item -ItemType Directory (Join-Path $root 'Sample') -Force).FullName
             Set-Content (Join-Path $sample 'teste.txt') 'Ilustre Files'
-            $env:RUSTYFILES_MULTI_INSTANCE = '1'
             function Test-Window($entry, $target) {
-              $null = Start-Process -FilePath $entry -ArgumentList ('"{0}"' -f $sample) -PassThru
+              $started = Start-Process -FilePath $entry -WorkingDirectory (Split-Path -Parent $entry) -ArgumentList ('"{0}"' -f $sample) -PassThru
               $deadline = (Get-Date).AddSeconds(60)
               do {
                 Start-Sleep -Seconds 1
@@ -76,9 +84,15 @@ jobs:
                   Where-Object { $_.Path -eq $target -and $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like "*Ilustre Files" } |
                   Select-Object -First 1
               } until ($app -or (Get-Date) -ge $deadline)
-              if (!$app) { throw "App window did not open: $entry" }
+              if (!$app) {
+                if ($started.HasExited) { Write-Host "Entry point exit code: $($started.ExitCode)" }
+                Get-Process -Name rustyfiles,update -ErrorAction SilentlyContinue |
+                  Select-Object Id,Path,MainWindowTitle | Format-List | Out-Host
+                throw "App window did not open: $entry"
+              }
               Write-Host "Opened $($app.MainWindowTitle) from $target"
-              Stop-Process -Id $app.Id
+              $null = $app.CloseMainWindow()
+              if (!$app.WaitForExit(3000)) { Stop-Process -Id $app.Id }
             }
 
             function Test-PackageFiles($folder) {
@@ -92,15 +106,23 @@ jobs:
             Test-PackageFiles (Join-Path $portable 'current')
             Test-Window (Join-Path $portable 'Ilustre Files.exe') (Join-Path $portable 'current\rustyfiles.exe')
             if (!(Test-Path (Join-Path $portable 'data'))) { throw 'Portable data directory is missing' }
-            $env:RUSTYFILES_CONFIG_DIR = Join-Path $root 'InstalledSettings'
-            $setup = Start-Process -FilePath 'C:\OEM\ilustrefiles-win-Setup.exe' -ArgumentList '--silent' -PassThru
+
+            $setupLog = Join-Path $root 'setup.log'
+            $setupArgs = '--silent --log "{0}"' -f $setupLog
+            $setup = Start-Process -FilePath 'C:\OEM\ilustrefiles-win-Setup.exe' -ArgumentList $setupArgs -PassThru
             if (!$setup.WaitForExit(120000) -or $setup.ExitCode -ne 0) { throw 'Setup did not complete successfully' }
-            $installed = Join-Path $env:LOCALAPPDATA 'ilustrefiles\current\rustyfiles.exe'
+            $installRoot = Join-Path $env:LOCALAPPDATA 'ilustrefiles'
+            $installed = Join-Path $installRoot 'current\rustyfiles.exe'
             Test-PackageFiles (Split-Path -Parent $installed)
-            Test-Window $installed $installed
+            Test-Window (Join-Path $installRoot 'Ilustre Files.exe') $installed
             $result = 'passed'
           } catch {
             Write-Host $_
+            $locations = @((Join-Path $env:APPDATA 'ilustrefiles'), $root, (Join-Path $env:LOCALAPPDATA 'ilustrefiles'))
+            foreach ($location in $locations) {
+              Get-ChildItem -LiteralPath $location -Filter '*.log' -File -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host $_.FullName; Get-Content -LiteralPath $_.FullName -Tail 45 | Out-Host }
+            }
           } finally {
             Stop-Transcript
             $output = '\\host.lan\Data'
@@ -142,7 +164,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+      RUN_ID: ${{ needs.windows-10.outputs.run_id }}
     steps:
       - uses: actions/checkout@v4
         with:
