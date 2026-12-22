@@ -2424,8 +2424,8 @@ impl SidebarRecyclePlace {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            theme: ThemePref::System,
-            language: Lang::System,
+            theme: ThemePref::Dark,
+            language: Lang::from_code("pt-BR"),
             default_view: DefaultView::Adaptive,
             default_row_size: 1,
             default_grid_size: 2,
@@ -2483,7 +2483,7 @@ impl Default for Settings {
             folder_aliases: Default::default(),
             hidden_drives: Vec::new(),
             hidden_places: Vec::new(),
-            accent_color: String::new(),
+            accent_color: "#FF6A00".into(),
             accent_active_tab: false,
             accent_address_bar: false,
             accent_commandbar: false,
@@ -2494,7 +2494,7 @@ impl Default for Settings {
             show_perf_info: false,
             notify_long_ops: true,
             sound_long_ops: false,
-            auto_update: true,
+            auto_update: false,
             beta_updates: UpdateChannel::Stable,
             dismissed_update: None,
             show_whats_new: true,
@@ -2665,7 +2665,7 @@ impl Default for Settings {
             recent_arrivals: true,
             tab_shows_path: false,
             catch_explorer_windows: false,
-            theme_folder: String::new(),
+            theme_folder: "Ilustre".into(),
             before_bundle: None,
             tab_terminal_button: true,
             preview_details: true,
@@ -3552,7 +3552,7 @@ pub fn local_data_dir() -> Option<std::path::PathBuf> {
     if let Some(d) = rf_win::portable::data_dir() {
         return Some(d);
     }
-    dirs::data_local_dir().map(|d| d.join("rustyfiles"))
+    dirs::data_local_dir().map(|d| d.join("ilustrefiles"))
 }
 
 /// `%APPDATA%\rustyfiles`, or `RUSTYFILES_CONFIG_DIR` when set (portable use, tests).
@@ -3564,5 +3564,5 @@ pub fn app_dir() -> Option<std::path::PathBuf> {
     if let Some(d) = rf_win::portable::data_dir() {
         return Some(d);
     }
-    dirs::config_dir().map(|d| d.join("rustyfiles"))
+    dirs::config_dir().map(|d| d.join("ilustrefiles"))
 }
