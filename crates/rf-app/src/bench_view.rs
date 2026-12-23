@@ -14,13 +14,12 @@ use gpui_kit::*;
 use parking_lot::Mutex;
 use rf_win::bench::{App as BenchApp, AppKind, Machine, OpenResult};
 
-use crate::bench::{AppRuns, OpenResults, OpenTest, Progress, Results};
+use crate::bench::{OpenResults, OpenTest, Progress, Results};
 use crate::settings::{self, Settings};
 use crate::t;
 use crate::theme::{self, Palette};
 
-const SITE: &str = "https://rustyfiles.com";
-const REPO: &str = "https://github.com/gelenmedya/rustyfiles";
+const REPO: &str = "https://github.com/DisneyMjr/ilustrefiles";
 /// One dot of the race track stands for this long.
 const DOT_MS: f64 = 20.0;
 
@@ -262,195 +261,14 @@ fn replay(test: OpenTest, cx: &mut App) {
 
 // ---------------------------------------------------------------- sharing
 
-/// base64url without padding.
-fn b64url(data: &[u8]) -> String {
-    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
-    for c in data.chunks(3) {
-        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
-        for k in 0..c.len() + 1 {
-            out.push(A[(n >> (18 - 6 * k) & 63) as usize] as char);
-        }
+fn with_link(cx: &mut App, f: impl FnOnce(&Results, &str, &mut App)) {
+    if let Some(results) = state(cx).results.clone() {
+        f(&results, REPO, cx);
     }
-    out
-}
-
-fn app_key(k: AppKind) -> &'static str {
-    match k {
-        AppKind::Rustyfiles => "rf",
-        AppKind::Explorer => "ex",
-        AppKind::Files => "fi",
-        AppKind::FilePilot => "fp",
-        AppKind::Arke => "ar",
-        AppKind::ExplorerPlusPlus => "xp",
-        AppKind::DoubleCommander => "dc",
-        AppKind::Sigma => "sg",
-    }
-}
-
-/// The results as the site reads them (link format v1, agreed with the site): a small JSON,
-/// base64url, in the path of rustyfiles.com/r/…. Measurements and the PC model only.
-/// Each app's runs with its key in the share link: the second rustyfiles (its background copy) is "rfw", so it does not overwrite the
-/// first.
-fn keyed(apps: &[AppRuns]) -> Vec<(&AppRuns, &'static str)> {
-    let mut seen_ours = false;
-    apps.iter()
-        .map(|a| {
-            let key = if a.app == AppKind::Rustyfiles && std::mem::replace(&mut seen_ours, true) { "rfw" } else { app_key(a.app) };
-            (a, key)
-        })
-        .collect()
-}
-
-pub(crate) fn share_payload(r: &Results) -> serde_json::Value {
-    use serde_json::{Map, Value, json};
-    let mut open = Vec::new();
-    let mut shared: Vec<&str> = Vec::new();
-    let mut versions = Map::new();
-    for o in &r.open {
-        let mut row = Map::new();
-        let n = match o.test {
-            OpenTest::Start => 0,
-            OpenTest::Files1k => 1000,
-            OpenTest::Files10k => 10000,
-            OpenTest::Files100k => 100000,
-            OpenTest::Images => {
-                row.insert("img".into(), json!(true));
-                2000
-            }
-        };
-        row.insert("n".into(), json!(n));
-        for (a, key) in keyed(&o.apps) {
-            let m = a.median();
-            row.insert(key.into(), m.map_or(Value::Null, |m| json!(m.settled_ms.round() as i64)));
-            if m.is_some_and(|m| m.shared) && !shared.contains(&key) {
-                shared.push(key);
-            }
-            if let Some(v) = &a.version {
-                versions.insert(key.into(), json!(v));
-            }
-        }
-        open.push(Value::Object(row));
-    }
-    let mut out = json!({
-        "v": 1,
-        "app": r.version,
-        "t": r.when / 1000,
-        "pc": {"cpu": r.machine.cpu, "ram": r.machine.ram_gb, "disk": r.machine.disk, "os": r.machine.windows, "cores": r.machine.cores},
-        "open": open,
-        "shared": shared,
-        "ver": versions,
-    });
-    let o = out.as_object_mut().expect("object");
-    // CPU and memory from the largest folder that was opened
-    let size = |t: OpenTest| match t {
-        OpenTest::Files100k => 100000,
-        OpenTest::Files10k => 10000,
-        OpenTest::Files1k => 1000,
-        _ => 0,
-    };
-    if let Some(l) = r.open.iter().filter(|x| size(x.test) > 0).max_by_key(|x| size(x.test)) {
-        let (mut cpu, mut mem) = (Map::new(), Map::new());
-        for (a, key) in keyed(&l.apps) {
-            let m = a.median();
-            cpu.insert(key.into(), m.map_or(Value::Null, |m| json!(m.cpu_ms.round() as i64)));
-            mem.insert(key.into(), m.map_or(Value::Null, |m| json!(((if m.private > 0 { m.private } else { m.ram }) as f64 / 1_048_576.0).round() as i64)));
-        }
-        o.insert("of".into(), json!(size(l.test)));
-        o.insert("cpu".into(), Value::Object(cpu));
-        o.insert("mem".into(), Value::Object(mem));
-    }
-    let e = &r.engines;
-    let vs = |v: &Option<crate::bench::Versus>| v.as_ref().and_then(|v| Some((v.ours_ms?.round() as i64, v.windows_ms?.round() as i64)));
-    // CPU time (ms) and extra memory (MB) of each side, when measured (0.5.1 on)
-    let costs = |v: &crate::bench::Versus, m: &mut Map<String, Value>| {
-        for (k, x) in [("rfc", v.ours_cpu_ms), ("winc", v.windows_cpu_ms), ("rfm", v.ours_mb), ("winm", v.windows_mb)] {
-            if let Some(x) = x {
-                m.insert(k.into(), json!(x.round() as i64));
-            }
-        }
-    };
-    for (key, v, extra) in [
-        ("copy", &e.copy_small, json!({"n": 10000, "mb": 39})),
-        ("big", &e.copy_big, json!({"mb": 1024})),
-        ("zip", &e.unzip, json!({"n": 10000})),
-    ] {
-        if let (Some((a, b)), Some(full)) = (vs(v), v.as_ref()) {
-            let Value::Object(mut m) = extra else { continue };
-            m.insert("rf".into(), json!(a));
-            m.insert("win".into(), json!(b));
-            costs(full, &mut m);
-            o.insert(key.into(), Value::Object(m));
-        }
-    }
-    if let Some(ms) = e.search_ms {
-        let mut m = Map::new();
-        m.insert("n".into(), json!(e.search_entries));
-        m.insert("rf".into(), json!(ms.round() as i64));
-        if let Some(c) = e.search_cpu_ms {
-            m.insert("c".into(), json!(c.round() as i64));
-        }
-        if let Some(x) = e.search_mb {
-            m.insert("m".into(), json!(x.round() as i64));
-        }
-        o.insert("search".into(), Value::Object(m));
-    }
-    out
-}
-
-/// rustyfiles.com/r/… for these results.
-pub(crate) fn share_link(r: &Results) -> String {
-    let json = serde_json::to_vec(&share_payload(r)).unwrap_or_default();
-    format!("{SITE}/r/{}", b64url(&json))
-}
-
-/// A short link from the site (rustyfiles.com/r/<8 characters>: the result is stored there), or
-/// the long one carrying the result itself when the site can't be reached (offline, an error,
-/// no answer in 5 s). Blocking: call it off the UI thread. Asked once per result.
-pub(crate) fn short_link(r: &Results) -> String {
-    static CACHE: std::sync::Mutex<Option<(i64, String)>> = std::sync::Mutex::new(None);
-    if let Some((when, url)) = CACHE.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-        if *when == r.when {
-            return url.clone();
-        }
-    }
-    let body = serde_json::to_vec(&share_payload(r)).unwrap_or_default();
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(std::time::Duration::from_secs(5))).http_status_as_error(false).build().into();
-    let prefix = format!("{SITE}/r/");
-    let got = agent
-        .post(format!("{SITE}/api/r"))
-        .header("User-Agent", format!("rustyfiles/{}", crate::installer::version()))
-        .content_type("application/json")
-        .send(&body[..])
-        .ok()
-        .filter(|resp| resp.status() == 200)
-        .and_then(|mut resp| resp.body_mut().read_to_string().ok())
-        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
-        .and_then(|v| v["url"].as_str().map(str::to_string))
-        .filter(|url| url.starts_with(&prefix) && url.len() <= prefix.len() + 16);
-    match got {
-        Some(url) => {
-            *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some((r.when, url.clone()));
-            url
-        }
-        None => share_link(r),
-    }
-}
-
-/// Runs `f` with the results and their link (short when the site gives one), the request made
-/// in the background so the window never waits on the network.
-fn with_link(cx: &mut App, f: impl FnOnce(&Results, &str, &mut App) + 'static) {
-    let Some(r) = state(cx).results.clone() else { return };
-    let r2 = r.clone();
-    cx.spawn(async move |cx| {
-        let link = cx.background_executor().spawn(async move { short_link(&r2) }).await;
-        let _ = cx.update(|cx| f(&r, &link, cx));
-    })
-    .detach();
 }
 
 fn summary_text(r: &Results, link: &str) -> String {
-    let mut lines = vec![format!("rustyfiles · {}", machine_line(&r.machine))];
+    let mut lines = vec![format!("Ilustre Files · {}", machine_line(&r.machine))];
     for o in &r.open {
         if !matches!(o.test, OpenTest::Files100k | OpenTest::Start) {
             continue;
@@ -469,14 +287,13 @@ fn summary_text(r: &Results, link: &str) -> String {
     let any_shared = r.open.iter().filter(|o| matches!(o.test, OpenTest::Files100k | OpenTest::Start)).any(|o| o.apps.iter().any(|a| a.median().is_some_and(|m| m.shared)));
     if let Some(v) = &r.engines.copy_small {
         if let (Some(a), Some(b)) = (v.ours_ms, v.windows_ms) {
-            lines.push(format!("{}: rustyfiles {} · Windows {}", t!("10.000 küçük dosya kopyalama"), ms(a), ms(b)));
+            lines.push(format!("{}: Ilustre Files {} · Windows {}", t!("10.000 küçük dosya kopyalama"), ms(a), ms(b)));
         }
     }
     if any_shared {
         lines.push(format!("* {}", t!("uygulama zaten çalışıyordu (sıfırdan açılış değil)")));
     }
-    lines.push(format!("{} {}", t!("Sonuçlar:"), link));
-    lines.push(format!("{} {SITE}", t!("Ücretsiz ve açık kaynak:")));
+    lines.push(format!("{} {link}", t!("Ücretsiz ve açık kaynak:")));
     lines.join("\n")
 }
 
@@ -648,7 +465,7 @@ fn card_svg(r: &Results) -> String {
         if let Some(v) = v
             && let (Some(a), Some(b)) = (v.ours_ms, v.windows_ms)
         {
-            cells.push(Cell { big: times(b, a), word: t!("daha hızlı"), what: what.to_string(), times: format!("rustyfiles {} · Windows {}", ms(a), ms(b)) });
+            cells.push(Cell { big: times(b, a), word: t!("daha hızlı"), what: what.to_string(), times: format!("Ilustre Files {} · Windows {}", ms(a), ms(b)) });
         }
     }
     // the memory with that folder open, when it is less than File Explorer's (Task Manager's figure)
@@ -699,7 +516,7 @@ fn card_svg(r: &Results) -> String {
     // the footer
     let shared_note = if keep.iter().any(|x| x.2) { format!(" · * {}", t!("uygulama zaten çalışıyordu (sıfırdan açılış değil)")) } else { String::new() };
     s.push_str(&format!(
-        r##"<text x="{m}" y="{}" {HEAD} font-size="20" fill="{EMBER}">rustyfiles.com</text><text x="{}" y="{}" {BODY} font-size="14" fill="{FAINT}" text-anchor="end">{}{}</text></svg>"##,
+        r##"<text x="{m}" y="{}" {HEAD} font-size="20" fill="{EMBER}">Ilustre Files</text><text x="{}" y="{}" {BODY} font-size="14" fill="{FAINT}" text-anchor="end">{}{}</text></svg>"##,
         h - 34.0,
         w - m,
         h - 34.0,
@@ -753,7 +570,7 @@ fn copy_picture(window: &Window, cx: &mut App) {
         let _ = cx.update(|cx| match pic {
             Ok(pic) => {
                 // also kept as a file next to the results, for attaching
-                let path = crate::bench::bench_dir().join("rustyfiles-speed-test.png");
+                let path = crate::bench::bench_dir().join("ilustre-files-speed-test.png");
                 let _ = std::fs::write(&path, &pic.png);
                 #[cfg(windows)]
                 let ok = owner.is_some_and(|h| rf_win::clipboard::set_image(windows::Win32::Foundation::HWND(h as *mut _), pic.width, pic.height, &pic.rgba, &pic.png).is_ok());
@@ -777,7 +594,7 @@ fn save_picture(cx: &mut App) {
     std::thread::spawn(move || {
         let Ok(pic) = rf_win::bench::render_card(&svg, 1.0, crate::brand::FONTS) else { return };
         let dir = rf_win::known::KnownFolder::Downloads.path().unwrap_or_else(std::env::temp_dir);
-        let path = rf_win::fileops::unique_name(&dir, "rustyfiles speed test", ".png");
+        let path = rf_win::fileops::unique_name(&dir, "Ilustre Files speed test", ".png");
         if std::fs::write(&path, &pic.png).is_ok() {
             let _ = rf_win::shell::open(&path);
         }
@@ -1105,7 +922,7 @@ fn engines_card(p: &Palette, r: &Results) -> Option<AnyElement> {
         let mb = |m: f64| format!("+{m:.0} MB");
         let mut parts = Vec::new();
         if let Some(c) = ours.0 {
-            let mut s = format!("{}: rustyfiles {}", t!("işlemci süresi"), ms(c));
+            let mut s = format!("{}: Ilustre Files {}", t!("işlemci süresi"), ms(c));
             if let Some((Some(tc), _, name)) = theirs {
                 s.push_str(&format!(" · {name} {}", ms(tc)));
             }
@@ -1125,7 +942,7 @@ fn engines_card(p: &Palette, r: &Results) -> Option<AnyElement> {
         let usage = cost((v.ours_cpu_ms, v.ours_mb), Some((v.windows_cpu_ms, v.windows_mb, windows_name)));
         let (Some(a), Some(b)) = (v.ours_ms, v.windows_ms) else {
             if let Some(a) = v.ours_ms {
-                rows.push((label.to_string(), format!("rustyfiles {}", ms(a)), String::new(), usage));
+                rows.push((label.to_string(), format!("Ilustre Files {}", ms(a)), String::new(), usage));
             }
             return;
         };
@@ -1137,7 +954,7 @@ fn engines_card(p: &Palette, r: &Results) -> Option<AnyElement> {
         } else {
             t!("{x} daha yavaş").replace("{x}", &times(a, b))
         };
-        rows.push((label.to_string(), format!("rustyfiles {} · {windows_name} {}", ms(a), ms(b)), verdict, usage));
+        rows.push((label.to_string(), format!("Ilustre Files {} · {windows_name} {}", ms(a), ms(b)), verdict, usage));
     };
     versus(t!("Kopyalama: 10.000 küçük dosya"), &e.copy_small, "Windows");
     versus(t!("Kopyalama: 1 GB'lık tek dosya"), &e.copy_big, "Windows");
@@ -1357,25 +1174,6 @@ mod tests {
             open: vec![OpenResults { test: OpenTest::Files100k, apps }],
             engines: Engines { copy_small: v(1779.0, 19379.0), unzip: v(3231.0, 26216.0), ..Default::default() },
         }
-    }
-
-    #[test]
-    fn base64url_matches_the_standard() {
-        // RFC 4648 test vectors, url alphabet, no padding
-        for (i, o) in [("", ""), ("f", "Zg"), ("fo", "Zm8"), ("foo", "Zm9v"), ("foob", "Zm9vYg"), ("fooba", "Zm9vYmE"), ("foobar", "Zm9vYmFy")] {
-            assert_eq!(super::b64url(i.as_bytes()), o);
-        }
-        assert_eq!(super::b64url(&[0xfb, 0xff]), "-_8");
-    }
-
-    #[test]
-    fn payload_follows_the_site_format() {
-        let Some(r) = crate::bench::last_results() else { return };
-        let v = super::share_payload(&r);
-        assert_eq!(v["v"], 1);
-        assert!(v["pc"]["cpu"].is_string() && v["open"].is_array());
-        let link = super::share_link(&r);
-        assert!(link.starts_with("https://rustyfiles.com/r/") && link.len() < 2900, "{link}");
     }
 
     #[test]
