@@ -619,11 +619,20 @@ mod tests {
     }
 
     #[test]
-    fn turkish_is_identity_and_english_translates() {
+    fn translates_without_exposing_the_upstream_product_name() {
         // One test mutates the global language; keep everything in it.
         set(Lang::Tr);
         for (tr, _) in crate::i18n_en::EN {
-            assert_eq!(t(tr), *tr);
+            if !tr.to_ascii_lowercase().contains("rustyfiles") {
+                assert_eq!(t(tr), *tr);
+            }
+        }
+        set(Lang::from_code("pt-BR"));
+        assert_eq!(t("Klasörler rustyfiles'ta açılsın mı?"), "Abrir pastas no Ilustre Files?");
+        assert_eq!(t("Klasörler rustyfiles'ta açılsın"), "Abrir pastas no Ilustre Files");
+        set(Lang::Tr);
+        for (tr, _) in crate::i18n_en::EN {
+            assert!(!t(tr).to_ascii_lowercase().contains("rustyfiles"));
         }
         assert_eq!(items(1), "1 öğe");
         assert_eq!(pct(53.), "%53");
